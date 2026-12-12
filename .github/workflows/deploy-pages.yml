@@ -5,6 +5,9 @@ on:
     branches:
       - main
   workflow_dispatch:
+  repository_dispatch:
+    types:
+      - sanity-content-changed
 
 concurrency:
   group: pages-production

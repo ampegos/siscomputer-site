@@ -504,6 +504,10 @@ main {
   gap: 0.85rem;
 }
 
+.post-list {
+  max-width: 46rem;
+}
+
 .service-link {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -879,7 +883,6 @@ a.btn-on-deep {
 
   .facts,
   .service-list,
-  .post-list,
   .team-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -937,9 +940,9 @@ a.btn-on-deep {
 }
 
 .post-card-image {
+  display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
+  height: auto;
 }
 
 .post-card-copy {

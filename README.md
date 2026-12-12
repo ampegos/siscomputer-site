@@ -62,3 +62,25 @@ Unknown URLs use `dist/404.html`, which Cloudflare Pages serves as the 404 page.
 | `/nea/` | News and announcements, from Sanity at build time |
 | `/epikoinonia/` | Contact |
 | `/studio` | Sanity Studio for writing posts. Not part of the public sitemap. |
+
+## Sanity publish rebuild
+
+Publishing a post in Studio stores the content in Sanity. The public HTML is rebuilt by GitHub Actions (`Deploy to Cloudflare Pages`) when code is pushed to `main`, or when Sanity sends a `repository_dispatch` event of type `sanity-content-changed`.
+
+Webhook target: `https://api.github.com/repos/ampegos/siscomputer-site/dispatches`  
+Header: `Authorization: Bearer <github-pat-with-repo-scope>`  
+Filter: `_type == "post"`  
+Dataset: `production`  
+Trigger: create, update, delete  
+
+Projection:
+
+```groq
+{
+  "event_type": "sanity-content-changed",
+  "client_payload": {
+    "documentId": _id,
+    "documentType": _type
+  }
+}
+```
