@@ -1,0 +1,69 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PostList from "./PostList.astro";
+import { pages } from "../data/site";
+import { newsPagePath } from "../sanity/pagination";
+import type { PostSummary } from "../sanity/posts";
+
+interface Props {
+  posts: PostSummary[];
+  page: number;
+  pageCount: number;
+}
+
+const { posts, page, pageCount } = Astro.props;
+const path = newsPagePath(page);
+const title =
+  page <= 1 ? pages.news.title : `Νέα και ανακοινώσεις, σελίδα ${page} | SIScomputer`;
+const newerPath = page > 1 ? newsPagePath(page - 1) : undefined;
+const olderPath = page < pageCount ? newsPagePath(page + 1) : undefined;
+---
+
+<BaseLayout
+  title={title}
+  description={pages.news.description}
+  path={path}
+  prevPath={newerPath}
+  nextPath={olderPath}
+>
+  <header class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">SIScomputer</p>
+      <h1>Νέα και ανακοινώσεις</h1>
+      <p class="lede">Τι νεότερο υπάρχει από το κατάστημα στο Σιδηρόκαστρο.</p>
+    </div>
+  </header>
+
+  <div class="section">
+    <div class="wrap">
+      {
+        posts.length === 0 ? (
+          <p class="closing">Δεν υπάρχουν δημοσιεύσεις ακόμα.</p>
+        ) : (
+          <PostList posts={posts} />
+        )
+      }
+      {
+        pageCount > 1 && (
+          <nav class="pager" aria-label="Σελίδες νέων">
+            <p class="pager-status">
+              Σελίδα {page} από {pageCount}
+            </p>
+            <div class="pager-links">
+              {newerPath && (
+                <a class="btn btn-ghost" href={newerPath}>
+                  Νεότερα
+                </a>
+              )}
+              {olderPath && (
+                <a class="btn btn-ghost pager-older" href={olderPath}>
+                  Παλαιότερα
+                </a>
+              )}
+            </div>
+          </nav>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>

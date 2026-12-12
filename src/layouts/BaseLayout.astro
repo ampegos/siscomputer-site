@@ -12,9 +12,12 @@ interface Props {
   image?: string;
   imageAlt?: string;
   extraJsonLd?: string;
+  prevPath?: string;
+  nextPath?: string;
 }
 
-const { title, description, path, noindex = false, image, imageAlt, extraJsonLd } = Astro.props;
+const { title, description, path, noindex = false, image, imageAlt, extraJsonLd, prevPath, nextPath } =
+  Astro.props;
 const canonical = canonicalUrl(path);
 const ogImage = image ?? new URL("/og.png", site.url).href;
 const ogImageAlt = imageAlt ?? "SIScomputer, Πλατεία Ελευθερίας 23, Σιδηρόκαστρο";
@@ -33,6 +36,8 @@ const jsonLd = businessJsonLd();
     <meta name="theme-color" content="#2f6b16" />
     <meta name="color-scheme" content="light" />
     <link rel="canonical" href={canonical} />
+    {prevPath && <link rel="prev" href={canonicalUrl(prevPath)} />}
+    {nextPath && <link rel="next" href={canonicalUrl(nextPath)} />}
     <link rel="alternate" hreflang="el" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />

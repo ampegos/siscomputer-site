@@ -1,0 +1,22 @@
+---
+import NewsListing from "../../../components/NewsListing.astro";
+import { newsPageCount, newsPageSlice } from "../../../sanity/pagination";
+import { getPostSummaries } from "../../../sanity/posts";
+
+export async function getStaticPaths() {
+  const allPosts = await getPostSummaries();
+  const count = newsPageCount(allPosts.length);
+  return Array.from({ length: Math.max(0, count - 1) }, (_, index) => ({
+    params: { page: String(index + 2) },
+  }));
+}
+
+const page = Number(Astro.params.page);
+const allPosts = await getPostSummaries();
+const pageCount = newsPageCount(allPosts.length);
+if (!Number.isInteger(page) || page < 2 || page > pageCount) {
+  throw new Error(`News page ${Astro.params.page} is outside 2–${pageCount}.`);
+}
+---
+
+<NewsListing posts={newsPageSlice(allPosts, page)} page={page} pageCount={pageCount} />

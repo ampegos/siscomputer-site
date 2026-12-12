@@ -1022,6 +1022,31 @@ a.btn-on-deep {
   font-weight: 700;
 }
 
+.pager {
+  margin-top: 1.5rem;
+}
+
+.pager-status {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.pager-links {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.pager .btn {
+  min-height: 2.75rem;
+}
+
+.pager-older {
+  margin-left: auto;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .service-link,
   .post-card,
