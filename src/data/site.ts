@@ -66,6 +66,35 @@ export type Service = {
   body: string;
 };
 
+export type TeamMember = {
+  id: string;
+  name: string;
+  initials: string;
+  blurb: string;
+  phoneDisplay: string;
+  phoneTel: string;
+  photo?: string;
+};
+
+export const team: TeamMember[] = [
+  {
+    id: "giorgos-mavroudis",
+    name: "Γιώργος Μαυρουδής",
+    initials: "ΓΜ",
+    blurb: "Στο κατάστημα SIScomputer",
+    phoneDisplay: "694 793 9711",
+    phoneTel: "+306947939711",
+  },
+  {
+    id: "begos-alexandros",
+    name: "Μπέγος Αλέξανδρος",
+    initials: "ΜΑ",
+    blurb: "Στο κατάστημα SIScomputer",
+    phoneDisplay: "693 944 1381",
+    phoneTel: "+306939441381",
+  },
+];
+
 export const services: Service[] = [
   {
     id: "ypologistes",

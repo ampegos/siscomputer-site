@@ -371,6 +371,68 @@ main {
   font-weight: 700;
 }
 
+.team-grid {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.team-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem 1.15rem;
+  align-items: center;
+  padding: 1.2rem 1.25rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.team-photo,
+.team-initials {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+.team-initials {
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+.team-name {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.team-blurb {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+}
+
+.team-phone {
+  display: inline-block;
+  margin-top: 0.65rem;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.team-phone:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .facts {
   display: grid;
   gap: 0.75rem;
@@ -787,7 +849,8 @@ a.btn-on-deep {
   }
 
   .facts,
-  .service-list {
+  .service-list,
+  .team-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 
@@ -863,7 +926,8 @@ a.btn-on-deep {
   .float-card,
   .fact,
   .service-link,
-  .service-article {
+  .service-article,
+  .team-card {
     background: white;
     color: black;
     border-color: #bbb;
