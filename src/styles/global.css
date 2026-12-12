@@ -533,11 +533,31 @@ main {
   }
 }
 
-.num {
+.service-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
   color: var(--accent);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+}
+
+.service-icon-svg {
+  display: block;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.service-article .service-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: 0.15rem;
+}
+
+.service-article .service-icon-svg {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .service-title {

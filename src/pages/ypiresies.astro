@@ -1,11 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import ServiceIcon from "../components/ServiceIcon.astro";
 import { pages, phoneHref, services, site } from "../data/site";
-
-const numbered = services.map((service, index) => ({
-  ...service,
-  number: String(index + 1).padStart(2, "0"),
-}));
 ---
 
 <BaseLayout title={pages.services.title} description={pages.services.description} path="/ypiresies/">
@@ -23,9 +19,11 @@ const numbered = services.map((service, index) => ({
   <div class="section">
     <div class="wrap">
       {
-        numbered.map((service) => (
+        services.map((service) => (
           <article class="service-article" id={service.id}>
-            <p class="num">{service.number}</p>
+            <span class="service-icon">
+              <ServiceIcon id={service.id} />
+            </span>
             <h2>{service.title}</h2>
             <p>{service.body}</p>
           </article>

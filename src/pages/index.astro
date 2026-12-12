@@ -2,16 +2,12 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hours from "../components/Hours.astro";
 import Team from "../components/Team.astro";
+import ServiceIcon from "../components/ServiceIcon.astro";
 import { emailHref, mapsUrl, pages, phoneHref, services, site } from "../data/site";
 import PostList from "../components/PostList.astro";
 import { getPostSummaries } from "../sanity/posts";
 
 const latestPosts = (await getPostSummaries()).slice(0, 3);
-
-const numbered = services.map((service, index) => ({
-  ...service,
-  number: String(index + 1).padStart(2, "0"),
-}));
 ---
 
 <BaseLayout title={pages.home.title} description={pages.home.description} path="/">
@@ -60,9 +56,11 @@ const numbered = services.map((service, index) => ({
       </div>
       <div class="service-list">
         {
-          numbered.map((service) => (
+          services.map((service) => (
             <a class="service-link" href={`/ypiresies/#${service.id}`}>
-              <span class="num">{service.number}</span>
+              <span class="service-icon">
+                <ServiceIcon id={service.id} />
+              </span>
               <span>
                 <span class="service-title">{service.title}</span>
                 <span class="service-summary">{service.summary}</span>
