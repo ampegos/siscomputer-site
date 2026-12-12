@@ -65,22 +65,18 @@ Unknown URLs use `dist/404.html`, which Cloudflare Pages serves as the 404 page.
 
 ## Sanity publish rebuild
 
-Publishing a post in Studio stores the content in Sanity. The public HTML is rebuilt by GitHub Actions (`Deploy to Cloudflare Pages`) when code is pushed to `main`, or when Sanity sends a `repository_dispatch` event of type `sanity-content-changed`.
+Publishing a post in Studio stores the content in Sanity. The public HTML is rebuilt by GitHub Actions (`Deploy to Cloudflare Pages`) when:
+
+- code is pushed to `main`
+- the workflow is started by hand
+- Sanity posts a `repository_dispatch` event of type `sanity-content-changed`
+- the scheduled check (every 3 minutes) sees a new or changed published post
+
+To wire the instant Sanity webhook (optional, faster than the schedule), create a GitHub PAT with `repo` scope and a Sanity token that can manage webhooks, then run:
+
+```bash
+SANITY_AUTH_TOKEN=... GITHUB_PAT=... npm run setup:sanity-webhook
+```
 
 Webhook target: `https://api.github.com/repos/ampegos/siscomputer-site/dispatches`  
-Header: `Authorization: Bearer <github-pat-with-repo-scope>`  
-Filter: `_type == "post"`  
-Dataset: `production`  
-Trigger: create, update, delete  
-
-Projection:
-
-```groq
-{
-  "event_type": "sanity-content-changed",
-  "client_payload": {
-    "documentId": _id,
-    "documentType": _type
-  }
-}
-```
+Filter: `_type == "post"` · Dataset: `production` · Trigger: create, update, delete · Drafts off

@@ -7,7 +7,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "studio": "sanity dev"
+    "studio": "sanity dev",
+    "setup:sanity-webhook": "node scripts/setup-sanity-github-webhook.mjs"
   },
   "engines": {
     "node": ">=22"
