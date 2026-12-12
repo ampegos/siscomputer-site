@@ -2,13 +2,13 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hours from "../components/Hours.astro";
 import Team from "../components/Team.astro";
-import { emailHref, mapsUrl, pages, phoneHref, site } from "../data/site";
+import { emailHref, mapsEmbedUrl, mapsUrl, pages, phoneHref, site } from "../data/site";
 ---
 
 <BaseLayout title={pages.contact.title} description={pages.contact.description} path="/epikoinonia/">
   <header class="page-hero">
     <div class="wrap">
-      <p class="eyebrow">SIScomputer</p>
+      <p class="eyebrow">{site.street}, {site.locality}</p>
       <h1>Επικοινωνία</h1>
       <p class="lede">
         Το κατάστημα είναι στην Πλατεία Ελευθερίας, στο Σιδηρόκαστρο. Καλέστε, στείλτε email ή ελάτε στο
@@ -41,6 +41,20 @@ import { emailHref, mapsUrl, pages, phoneHref, site } from "../data/site";
       </div>
       <div class="panel">
         <Hours heading="Ωράριο καταστήματος" />
+      </div>
+      <div class="map-panel">
+        <iframe
+          class="map-embed"
+          title={`Χάρτης: ${site.name}, ${site.street}, ${site.locality}`}
+          src={mapsEmbedUrl}
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+        ></iframe>
+        <a class="map-panel-link" href={mapsUrl} rel="noopener noreferrer" target="_blank">
+          Άνοιγμα στον χάρτη
+          <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+        </a>
       </div>
     </div>
   </div>

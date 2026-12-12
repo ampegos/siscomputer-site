@@ -8,6 +8,11 @@ import PostList from "../components/PostList.astro";
 import { getPostSummaries } from "../sanity/posts";
 
 const latestPosts = (await getPostSummaries()).slice(0, 3);
+const featuredOrder = ["taxydromeio", "episkeves"] as const;
+const featuredServices = featuredOrder
+  .map((id) => services.find((service) => service.id === id))
+  .filter((service): service is (typeof services)[number] => Boolean(service?.highlight));
+const listedServices = services.filter((service) => !service.highlight);
 ---
 
 <BaseLayout title={pages.home.title} description={pages.home.description} path="/">
@@ -54,9 +59,28 @@ const latestPosts = (await getPostSummaries()).slice(0, 3);
         <h2 id="services-heading">Υπηρεσίες</h2>
         <a href="/ypiresies/">Αναλυτικά</a>
       </div>
+      {
+        featuredServices.length > 0 && (
+          <div class="feature-callouts">
+            {featuredServices.map((service) => (
+              <a class="feature-callout" href={`/ypiresies/#${service.id}`}>
+                <span class="service-icon">
+                  <ServiceIcon id={service.id} />
+                </span>
+                <span>
+                  {service.highlight && <span class="feature-kicker">{service.highlight}</span>}
+                  <span class="service-title">{service.title}</span>
+                  <span class="service-summary">{service.summary}</span>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            ))}
+          </div>
+        )
+      }
       <div class="service-list">
         {
-          services.map((service) => (
+          listedServices.map((service) => (
             <a class="service-link" href={`/ypiresies/#${service.id}`}>
               <span class="service-icon">
                 <ServiceIcon id={service.id} />

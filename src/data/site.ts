@@ -17,9 +17,11 @@ export const site = {
 export const phoneHref = `tel:${site.phoneTel}`;
 export const emailHref = `mailto:${site.email}`;
 
-export const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  `${site.street}, ${site.locality} ${site.postalCode}`,
-)}`;
+export const mapsQuery = `${site.street}, ${site.locality} ${site.postalCode}`;
+
+export const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
+
+export const mapsEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapsQuery)}&z=17&output=embed`;
 
 /** day: JS getDay() — 0 Κυριακή … 6 Σάββατο */
 export const schedule = [
@@ -64,6 +66,8 @@ export type Service = {
   title: string;
   summary: string;
   body: string;
+  /** Short badge for featured services (e.g. post office inside the shop). */
+  highlight?: string;
 };
 
 export type TeamMember = {
@@ -81,7 +85,7 @@ export const team: TeamMember[] = [
     id: "giorgos-mavroudis",
     name: "Γιώργος Μαυρουδής",
     initials: "ΓΜ",
-    blurb: "Στο κατάστημα SIScomputer",
+    blurb: "Εξυπηρέτηση πελατών στο κατάστημα",
     phoneDisplay: "694 793 9711",
     phoneTel: "+306947939711",
   },
@@ -89,7 +93,7 @@ export const team: TeamMember[] = [
     id: "begos-alexandros",
     name: "Μπέγος Αλέξανδρος",
     initials: "ΜΑ",
-    blurb: "Στο κατάστημα SIScomputer",
+    blurb: "Υπεύθυνος καταστήματος",
     phoneDisplay: "693 944 1381",
     phoneTel: "+306939441381",
   },
@@ -113,6 +117,7 @@ export const services: Service[] = [
     title: "Επισκευές",
     summary: "Service για υπολογιστές, laptop και κινητά.",
     body: "Επισκευές και service για υπολογιστές, laptop και κινητά. Περιγράψτε το πρόβλημα τηλεφωνικά ή φέρτε τη συσκευή στο κατάστημα.",
+    highlight: "Service στο κατάστημα",
   },
   {
     id: "epicheiriseis",
@@ -137,6 +142,7 @@ export const services: Service[] = [
     title: "Ταχυδρομείο Σιδηροκάστρου",
     summary: "Το ταχυδρομείο του Σιδηροκάστρου, μέσα στο κατάστημα.",
     body: "Στο SIScomputer λειτουργεί το ταχυδρομείο του Σιδηροκάστρου, ως κατάστημα μέσα στο κατάστημα.",
+    highlight: "Μέσα στο κατάστημα",
   },
 ];
 
