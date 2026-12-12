@@ -16,7 +16,14 @@ const { posts } = Astro.props;
         <a class="post-card" href={`/nea/${post.slug}/`}>
           {
             post.imageUrl && (
-              <img class="post-card-image" src={post.imageUrl} alt={post.imageAlt ?? ""} width="1344" />
+              <img
+                class="post-card-image"
+                src={post.imageUrl}
+                alt={post.imageAlt ?? ""}
+                width="1344"
+                loading="lazy"
+                decoding="async"
+              />
             )
           }
           <div class="post-card-copy">

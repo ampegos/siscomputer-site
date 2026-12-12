@@ -38,7 +38,13 @@ const olderPath = page < pageCount ? newsPagePath(page + 1) : undefined;
     <div class="wrap">
       {
         posts.length === 0 ? (
-          <p class="closing">Δεν υπάρχουν δημοσιεύσεις ακόμα.</p>
+          <div class="news-empty">
+            <p class="closing">Δεν υπάρχουν δημοσιεύσεις ακόμα. Περάστε από το κατάστημα ή καλέστε μας.</p>
+            <div class="actions">
+              <a class="btn btn-primary" href="/epikoinonia/">Επικοινωνία</a>
+              <a class="btn btn-ghost" href="/ypiresies/">Υπηρεσίες</a>
+            </div>
+          </div>
         ) : (
           <PostList posts={posts} />
         )

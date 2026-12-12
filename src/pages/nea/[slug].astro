@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PortableText from "../../components/PortableText.astro";
-import { site } from "../../data/site";
+import { canonicalUrl, site } from "../../data/site";
 import { formatPostDate, getPost, getPostSummaries, kindLabel } from "../../sanity/posts";
 
 export async function getStaticPaths() {
@@ -19,6 +19,10 @@ if (!post) throw new Error(`Sanity post not found: ${slug}`);
 
 const label = kindLabel(post.kind);
 const description = post.excerpt || pagesDescription(post.title);
+const articlePath = `/nea/${post.slug}/`;
+const articleUrl = canonicalUrl(articlePath);
+const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(articleUrl)}`;
+const showExcerpt = shouldShowExcerpt(post.title, post.excerpt);
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "BlogPosting",
@@ -26,7 +30,7 @@ const jsonLd = JSON.stringify({
   datePublished: post.publishedAt,
   description,
   image: post.imageUrl ?? undefined,
-  mainEntityOfPage: `${site.url}/nea/${post.slug}/`,
+  mainEntityOfPage: articleUrl,
   author: {
     "@type": "Organization",
     name: site.name,
@@ -42,12 +46,36 @@ const jsonLd = JSON.stringify({
 function pagesDescription(title: string): string {
   return `${title}. Νέα από το SIScomputer στο Σιδηρόκαστρο.`;
 }
+
+function normalizeComparable(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function shouldShowExcerpt(title: string, excerpt: string): boolean {
+  const trimmed = excerpt.trim();
+  if (!trimmed) return false;
+  const left = normalizeComparable(title);
+  const right = normalizeComparable(trimmed);
+  if (!right || left === right) return false;
+  if (left.includes(right) || right.includes(left)) return false;
+  const titleTokens = new Set(left.split(" ").filter(Boolean));
+  const excerptTokens = right.split(" ").filter(Boolean);
+  if (excerptTokens.length === 0) return false;
+  const overlap = excerptTokens.filter((token) => titleTokens.has(token)).length;
+  return overlap / excerptTokens.length < 0.85;
+}
 ---
 
 <BaseLayout
   title={`${post.title} | SIScomputer`}
   description={description}
-  path={`/nea/${post.slug}/`}
+  path={articlePath}
   image={post.imageUrl ?? undefined}
   imageAlt={post.imageAlt ?? post.title}
   extraJsonLd={jsonLd}
@@ -60,7 +88,7 @@ function pagesDescription(title: string): string {
           <time datetime={post.publishedAt}>{formatPostDate(post.publishedAt)}</time>
         </p>
         <h1>{post.title}</h1>
-        {post.excerpt && <p class="lede">{post.excerpt}</p>}
+        {showExcerpt && <p class="lede">{post.excerpt}</p>}
       </header>
       {
         post.imageUrl && (
@@ -70,9 +98,13 @@ function pagesDescription(title: string): string {
         )
       }
       {post.body.length > 0 && <PortableText value={post.body} />}
-      <p class="post-back">
+      <div class="post-footer">
         <a href="/nea/">Όλα τα νέα</a>
-      </p>
+        <a href={facebookShareUrl} rel="noopener noreferrer" target="_blank">
+          Κοινοποίηση στο Facebook
+          <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+        </a>
+      </div>
     </div>
   </article>
 </BaseLayout>

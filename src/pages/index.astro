@@ -52,20 +52,6 @@ const numbered = services.map((service, index) => ({
     </div>
   </section>
 
-  {
-    latestPosts.length > 0 && (
-      <section class="section" aria-labelledby="news-heading">
-        <div class="wrap">
-          <div class="section-head">
-            <h2 id="news-heading">Νέα</h2>
-            <a href="/nea/">Όλα</a>
-          </div>
-          <PostList posts={latestPosts} />
-        </div>
-      </section>
-    )
-  }
-
   <section class="section" aria-labelledby="services-heading">
     <div class="wrap">
       <div class="section-head">
@@ -90,4 +76,18 @@ const numbered = services.map((service, index) => ({
   </section>
 
   <Team />
+
+  {
+    latestPosts.length > 0 && (
+      <section class="section" aria-labelledby="news-heading">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="news-heading">Νέα</h2>
+            <a href="/nea/">Όλα</a>
+          </div>
+          <PostList posts={latestPosts} />
+        </div>
+      </section>
+    )
+  }
 </BaseLayout>
