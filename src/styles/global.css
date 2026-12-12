@@ -924,15 +924,30 @@ a.btn-on-deep {
 .post-card {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-  padding: 1.2rem 1.2rem 1.3rem;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   background: var(--raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   color: var(--ink);
   text-decoration: none;
+}
+
+.post-card-image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.post-card-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 1.05rem 1.2rem 1.2rem;
 }
 
 .post-card:hover {

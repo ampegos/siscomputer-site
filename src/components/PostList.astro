@@ -14,12 +14,25 @@ const { posts } = Astro.props;
       const label = kindLabel(post.kind);
       return (
         <a class="post-card" href={`/nea/${post.slug}/`}>
-          <p class="post-kicker">
-            {label && <span>{label}</span>}
-            <time datetime={post.publishedAt}>{formatPostDate(post.publishedAt)}</time>
-          </p>
-          <span class="service-title">{post.title}</span>
-          {post.excerpt && <span class="service-summary">{post.excerpt}</span>}
+          {
+            post.imageUrl && (
+              <img
+                class="post-card-image"
+                src={post.imageUrl}
+                alt={post.imageAlt ?? ""}
+                width="960"
+                height="540"
+              />
+            )
+          }
+          <div class="post-card-copy">
+            <p class="post-kicker">
+              {label && <span>{label}</span>}
+              <time datetime={post.publishedAt}>{formatPostDate(post.publishedAt)}</time>
+            </p>
+            <span class="service-title">{post.title}</span>
+            {post.excerpt && <span class="service-summary">{post.excerpt}</span>}
+          </div>
         </a>
       );
     })
