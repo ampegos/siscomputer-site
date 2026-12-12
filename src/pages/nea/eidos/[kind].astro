@@ -1,0 +1,35 @@
+---
+import NewsListing from "../../../components/NewsListing.astro";
+import { isPostKind, kindLabel, postKinds, type PostKind } from "../../../sanity/kinds";
+import { getPostSummaries } from "../../../sanity/posts";
+
+export async function getStaticPaths() {
+  const allPosts = await getPostSummaries();
+  const used = new Set(allPosts.map((post) => post.kind).filter(Boolean));
+  return postKinds
+    .filter((kind) => used.has(kind.value))
+    .map((kind) => ({ params: { kind: kind.value } }));
+}
+
+const kindParam = Astro.params.kind;
+if (!isPostKind(kindParam)) {
+  throw new Error(`Unknown news kind: ${kindParam}`);
+}
+
+const kind: PostKind = kindParam;
+const allPosts = await getPostSummaries();
+const posts = allPosts.filter((post) => post.kind === kind);
+const presentKinds = postKinds
+  .map((item) => item.value)
+  .filter((value) => allPosts.some((post) => post.kind === value));
+---
+
+<NewsListing
+  posts={posts}
+  page={1}
+  pageCount={1}
+  activeKind={kind}
+  presentKinds={presentKinds}
+  heading={`Νέα: ${kindLabel(kind)}`}
+  lede={`Δημοσιεύσεις με ετικέτα «${kindLabel(kind)}» από το SIScomputer στο Σιδηρόκαστρο.`}
+/>

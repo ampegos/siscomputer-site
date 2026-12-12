@@ -1,22 +1,40 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PostList from "./PostList.astro";
-import { pages } from "../data/site";
-import { newsPagePath } from "../sanity/pagination";
+import { pages, site } from "../data/site";
+import { kindLabel, type PostKind } from "../sanity/kinds";
+import { newsKindPath, newsPagePath } from "../sanity/pagination";
 import type { PostSummary } from "../sanity/posts";
 
 interface Props {
   posts: PostSummary[];
   page: number;
   pageCount: number;
+  activeKind?: PostKind | null;
+  presentKinds?: PostKind[];
+  heading?: string;
+  lede?: string;
 }
 
-const { posts, page, pageCount } = Astro.props;
-const path = newsPagePath(page);
-const title =
-  page <= 1 ? pages.news.title : `Νέα και ανακοινώσεις, σελίδα ${page} | SIScomputer`;
-const newerPath = page > 1 ? newsPagePath(page - 1) : undefined;
-const olderPath = page < pageCount ? newsPagePath(page + 1) : undefined;
+const {
+  posts,
+  page,
+  pageCount,
+  activeKind = null,
+  presentKinds = [],
+  heading = "Νέα και ανακοινώσεις",
+  lede = "Τι νεότερο υπάρχει από το κατάστημα στο Σιδηρόκαστρο.",
+} = Astro.props;
+
+const path = activeKind ? newsKindPath(activeKind) : newsPagePath(page);
+const title = activeKind
+  ? `${kindLabel(activeKind)} | Νέα | SIScomputer`
+  : page <= 1
+    ? pages.news.title
+    : `Νέα και ανακοινώσεις, σελίδα ${page} | SIScomputer`;
+const newerPath = !activeKind && page > 1 ? newsPagePath(page - 1) : undefined;
+const olderPath = !activeKind && page < pageCount ? newsPagePath(page + 1) : undefined;
+const showFilters = presentKinds.length > 0;
 ---
 
 <BaseLayout
@@ -28,19 +46,50 @@ const olderPath = page < pageCount ? newsPagePath(page + 1) : undefined;
 >
   <header class="page-hero">
     <div class="wrap">
-      <p class="eyebrow">SIScomputer</p>
-      <h1>Νέα και ανακοινώσεις</h1>
-      <p class="lede">Τι νεότερο υπάρχει από το κατάστημα στο Σιδηρόκαστρο.</p>
+      <p class="eyebrow">{site.street}, {site.locality}</p>
+      <h1>{heading}</h1>
+      <p class="lede">{lede}</p>
     </div>
   </header>
 
   <div class="section">
     <div class="wrap">
       {
+        showFilters && (
+          <nav class="news-filters" aria-label="Φίλτρο ετικετών">
+            <a
+              class:list={["news-filter", !activeKind && "is-active"]}
+              href="/nea/"
+              aria-current={!activeKind ? "page" : undefined}
+            >
+              Όλα
+            </a>
+            {presentKinds.map((kind) => (
+              <a
+                class:list={["news-filter", activeKind === kind && "is-active"]}
+                href={newsKindPath(kind)}
+                aria-current={activeKind === kind ? "page" : undefined}
+              >
+                {kindLabel(kind)}
+              </a>
+            ))}
+          </nav>
+        )
+      }
+      {
         posts.length === 0 ? (
           <div class="news-empty">
-            <p class="closing">Δεν υπάρχουν δημοσιεύσεις ακόμα. Περάστε από το κατάστημα ή καλέστε μας.</p>
+            <p class="closing">
+              {activeKind
+                ? `Δεν υπάρχουν δημοσιεύσεις με ετικέτα «${kindLabel(activeKind)}».`
+                : "Δεν υπάρχουν δημοσιεύσεις ακόμα. Περάστε από το κατάστημα ή καλέστε μας."}
+            </p>
             <div class="actions">
+              {activeKind ? (
+                <a class="btn btn-ghost" href="/nea/">
+                  Όλα τα νέα
+                </a>
+              ) : null}
               <a class="btn btn-primary" href="/epikoinonia/">Επικοινωνία</a>
               <a class="btn btn-ghost" href="/ypiresies/">Υπηρεσίες</a>
             </div>
@@ -50,7 +99,7 @@ const olderPath = page < pageCount ? newsPagePath(page + 1) : undefined;
         )
       }
       {
-        pageCount > 1 && (
+        !activeKind && pageCount > 1 && (
           <nav class="pager" aria-label="Σελίδες νέων">
             <p class="pager-status">
               Σελίδα {page} από {pageCount}

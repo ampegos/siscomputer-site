@@ -1,10 +1,12 @@
 import type { PortableTextBlock } from "@portabletext/types";
 import { sanityClient } from "sanity:client";
+import { isPostKind, type PostKind } from "./kinds";
 import { urlForImage } from "./lib/url-for-image";
 
-const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export type { PostKind } from "./kinds";
+export { kindLabel } from "./kinds";
 
-export type PostKind = "neo" | "anakoinosi";
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type SanityImage = {
   alt?: string;
@@ -44,12 +46,6 @@ const postQuery = `*[_type == "post" && slug.current == $slug][0] {
   body
 }`;
 
-export function kindLabel(kind: PostKind | null): string | null {
-  if (kind === "neo") return "Νέο";
-  if (kind === "anakoinosi") return "Ανακοίνωση";
-  return null;
-}
-
 export function formatPostDate(iso: string): string {
   return new Intl.DateTimeFormat("el-GR", {
     day: "numeric",
@@ -80,7 +76,7 @@ function parseSummary(value: unknown, imageWidth: number): PostSummary | null {
   const publishedAt = typeof record.publishedAt === "string" ? record.publishedAt : "";
   const excerpt = typeof record.excerpt === "string" ? record.excerpt.trim() : "";
   if (!title || !slugPattern.test(slug) || Number.isNaN(Date.parse(publishedAt))) return null;
-  const kind = record.kind === "neo" || record.kind === "anakoinosi" ? record.kind : null;
+  const kind = isPostKind(record.kind) ? record.kind : null;
   return {
     title,
     slug,

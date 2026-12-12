@@ -1,10 +1,6 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { postKinds } from "../kinds";
 import { greekSlug } from "../slug";
-
-const kinds = [
-  { title: "Νέο", value: "neo" },
-  { title: "Ανακοίνωση", value: "anakoinosi" },
-] as const;
 
 export const postType = defineType({
   name: "post",
@@ -34,8 +30,8 @@ export const postType = defineType({
       title: "Είδος",
       type: "string",
       options: {
-        list: [...kinds],
-        layout: "radio",
+        list: [...postKinds],
+        layout: "dropdown",
       },
       initialValue: "neo",
       validation: (rule) => rule.required(),
@@ -130,7 +126,7 @@ export const postType = defineType({
       media: "mainImage",
     },
     prepare({ title, kind, date, media }) {
-      const label = kinds.find((item) => item.value === kind)?.title;
+      const label = postKinds.find((item) => item.value === kind)?.title;
       const when =
         typeof date === "string" ? new Date(date).toLocaleDateString("el-GR") : undefined;
       return {
