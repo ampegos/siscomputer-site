@@ -1,0 +1,143 @@
+import { defineArrayMember, defineField, defineType } from "sanity";
+import { greekSlug } from "../slug";
+
+const kinds = [
+  { title: "Νέο", value: "neo" },
+  { title: "Ανακοίνωση", value: "anakoinosi" },
+] as const;
+
+export const postType = defineType({
+  name: "post",
+  title: "Άρθρο",
+  type: "document",
+  fields: [
+    defineField({
+      name: "title",
+      title: "Τίτλος",
+      type: "string",
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "slug",
+      title: "Διεύθυνση",
+      type: "slug",
+      description: "Το κομμάτι της διεύθυνσης, π.χ. neo-katastima. Πατήστε Generate από τον τίτλο.",
+      options: {
+        source: "title",
+        maxLength: 96,
+        slugify: greekSlug,
+      },
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "kind",
+      title: "Είδος",
+      type: "string",
+      options: {
+        list: [...kinds],
+        layout: "radio",
+      },
+      initialValue: "neo",
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "publishedAt",
+      title: "Ημερομηνία",
+      type: "datetime",
+      initialValue: () => new Date().toISOString(),
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "excerpt",
+      title: "Σύντομη περιγραφή",
+      type: "text",
+      rows: 3,
+      description: "Φαίνεται στη λίστα και όταν κάποιος μοιράζεται τη σελίδα.",
+      validation: (rule) => rule.required().max(220),
+    }),
+    defineField({
+      name: "mainImage",
+      title: "Εικόνα",
+      type: "image",
+      options: { hotspot: true },
+      fields: [
+        defineField({
+          name: "alt",
+          title: "Περιγραφή εικόνας",
+          type: "string",
+          description: "Τι δείχνει η εικόνα, για όσους δεν τη βλέπουν.",
+        }),
+      ],
+    }),
+    defineField({
+      name: "body",
+      title: "Κείμενο",
+      type: "array",
+      of: [
+        defineArrayMember({
+          type: "block",
+          styles: [
+            { title: "Κανονικό", value: "normal" },
+            { title: "Επικεφαλίδα", value: "h2" },
+            { title: "Μικρότερη επικεφαλίδα", value: "h3" },
+          ],
+          lists: [
+            { title: "Λίστα", value: "bullet" },
+            { title: "Αριθμημένη", value: "number" },
+          ],
+          marks: {
+            decorators: [
+              { title: "Έντονα", value: "strong" },
+              { title: "Πλάγια", value: "em" },
+            ],
+            annotations: [
+              {
+                name: "link",
+                type: "object",
+                title: "Σύνδεσμος",
+                fields: [
+                  defineField({
+                    name: "href",
+                    title: "Διεύθυνση",
+                    type: "url",
+                    validation: (rule) =>
+                      rule.uri({ allowRelative: true, scheme: ["http", "https", "tel", "mailto"] }),
+                  }),
+                ],
+              },
+            ],
+          },
+        }),
+        defineArrayMember({
+          type: "image",
+          options: { hotspot: true },
+          fields: [
+            defineField({
+              name: "alt",
+              title: "Περιγραφή εικόνας",
+              type: "string",
+            }),
+          ],
+        }),
+      ],
+    }),
+  ],
+  preview: {
+    select: {
+      title: "title",
+      kind: "kind",
+      date: "publishedAt",
+      media: "mainImage",
+    },
+    prepare({ title, kind, date, media }) {
+      const label = kinds.find((item) => item.value === kind)?.title;
+      const when =
+        typeof date === "string" ? new Date(date).toLocaleDateString("el-GR") : undefined;
+      return {
+        title,
+        media,
+        subtitle: [label, when].filter(Boolean).join(" · "),
+      };
+    },
+  },
+});

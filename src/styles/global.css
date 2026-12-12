@@ -498,7 +498,8 @@ main {
   overflow-wrap: anywhere;
 }
 
-.service-list {
+.service-list,
+.post-list {
   display: grid;
   gap: 0.85rem;
 }
@@ -878,6 +879,7 @@ a.btn-on-deep {
 
   .facts,
   .service-list,
+  .post-list,
   .team-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -919,8 +921,110 @@ a.btn-on-deep {
   }
 }
 
+.post-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 1.2rem 1.2rem 1.3rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.post-card:hover {
+  border-color: #c5d7a4;
+  text-decoration: none;
+}
+
+.post-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.post-kicker time {
+  color: var(--muted);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.post-layout {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 46rem;
+}
+
+.post-layout h1 {
+  font-size: clamp(2.1rem, 4.6vw, 3.4rem);
+}
+
+.post-hero-figure img,
+.post-figure img {
+  width: 100%;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+}
+
+.post-body {
+  display: grid;
+  gap: 0.85rem;
+  max-width: 40rem;
+}
+
+.post-body h2,
+.post-body h3 {
+  margin-top: 0.6rem;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.post-body h2 {
+  font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+}
+
+.post-body h3 {
+  font-size: 1.25rem;
+}
+
+.post-body ul,
+.post-body ol {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.2rem;
+}
+
+.post-body ul {
+  list-style: disc;
+}
+
+.post-body ol {
+  list-style: decimal;
+}
+
+.post-body blockquote {
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--brand);
+  color: var(--muted);
+}
+
+.post-back {
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .service-link,
+  .post-card,
   .btn,
   .fact,
   .header-phone,
@@ -955,6 +1059,7 @@ a.btn-on-deep {
   .float-card,
   .fact,
   .service-link,
+  .post-card,
   .service-article,
   .team-card {
     background: white;

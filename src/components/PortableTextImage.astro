@@ -1,0 +1,20 @@
+---
+import { urlForImage } from "../sanity/lib/url-for-image";
+
+interface ImageNode {
+  alt?: string;
+  asset?: { _ref?: string };
+}
+
+const image = Astro.props.node as ImageNode | undefined;
+const alt = typeof image?.alt === "string" ? image.alt : "";
+const url = image?.asset?._ref ? urlForImage(image).width(1600).auto("format").url() : null;
+---
+
+{
+  url && (
+    <figure class="post-figure">
+      <img src={url} alt={alt} />
+    </figure>
+  )
+}

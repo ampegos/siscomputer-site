@@ -1,0 +1,24 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PostList from "../../components/PostList.astro";
+import { pages } from "../../data/site";
+import { getPostSummaries } from "../../sanity/posts";
+
+const posts = await getPostSummaries();
+---
+
+<BaseLayout title={pages.news.title} description={pages.news.description} path="/nea/">
+  <header class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">SIScomputer</p>
+      <h1>Νέα και ανακοινώσεις</h1>
+      <p class="lede">Τι νεότερο υπάρχει από το κατάστημα στο Σιδηρόκαστρο.</p>
+    </div>
+  </header>
+
+  <div class="section">
+    <div class="wrap">
+      {posts.length === 0 ? <p class="closing">Δεν υπάρχουν δημοσιεύσεις ακόμα.</p> : <PostList posts={posts} />}
+    </div>
+  </div>
+</BaseLayout>

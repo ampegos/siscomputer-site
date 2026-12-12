@@ -1,0 +1,78 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PortableText from "../../components/PortableText.astro";
+import { site } from "../../data/site";
+import { formatPostDate, getPost, getPostSummaries, kindLabel } from "../../sanity/posts";
+
+export async function getStaticPaths() {
+  const posts = await getPostSummaries();
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+  }));
+}
+
+const slug = Astro.params.slug;
+if (!slug) throw new Error("Missing post slug.");
+
+const post = await getPost(slug);
+if (!post) throw new Error(`Sanity post not found: ${slug}`);
+
+const label = kindLabel(post.kind);
+const description = post.excerpt || pagesDescription(post.title);
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: post.title,
+  datePublished: post.publishedAt,
+  description,
+  image: post.imageUrl ?? undefined,
+  mainEntityOfPage: `${site.url}/nea/${post.slug}/`,
+  author: {
+    "@type": "Organization",
+    name: site.name,
+    url: site.url,
+  },
+  publisher: {
+    "@type": "Organization",
+    name: site.name,
+    url: site.url,
+  },
+}).replace(/</g, "\\u003c");
+
+function pagesDescription(title: string): string {
+  return `${title}. Νέα από το SIScomputer στο Σιδηρόκαστρο.`;
+}
+---
+
+<BaseLayout
+  title={`${post.title} | SIScomputer`}
+  description={description}
+  path={`/nea/${post.slug}/`}
+  image={post.imageUrl ?? undefined}
+  imageAlt={post.imageAlt ?? post.title}
+  extraJsonLd={jsonLd}
+>
+  <article class="page-hero">
+    <div class="wrap post-layout">
+      <header>
+        <p class="post-kicker">
+          {label && <span>{label}</span>}
+          <time datetime={post.publishedAt}>{formatPostDate(post.publishedAt)}</time>
+        </p>
+        <h1>{post.title}</h1>
+        {post.excerpt && <p class="lede">{post.excerpt}</p>}
+      </header>
+      {
+        post.imageUrl && (
+          <figure class="post-hero-figure">
+            <img src={post.imageUrl} alt={post.imageAlt ?? ""} />
+          </figure>
+        )
+      }
+      {post.body.length > 0 && <PortableText value={post.body} />}
+      <p class="post-back">
+        <a href="/nea/">Όλα τα νέα</a>
+      </p>
+    </div>
+  </article>
+</BaseLayout>

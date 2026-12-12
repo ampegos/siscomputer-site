@@ -156,6 +156,10 @@ export const pages = {
     description:
       "SIScomputer, Πλατεία Ελευθερίας 23, Σιδηρόκαστρο 623 00. Τηλέφωνο 23230 22560, info@siscomputer.gr. Δευτέρα, Τρίτη, Παρασκευή 09:00–21:00.",
   },
+  news: {
+    title: "Νέα και ανακοινώσεις | SIScomputer",
+    description: "Νέα και ανακοινώσεις από το SIScomputer στο Σιδηρόκαστρο.",
+  },
   notFound: {
     title: "Η σελίδα δεν βρέθηκε | SIScomputer",
     description: "Η σελίδα δεν υπάρχει. Επιστροφή στην αρχική του SIScomputer στο Σιδηρόκαστρο.",
@@ -165,6 +169,7 @@ export const pages = {
 export const nav = [
   { href: "/", label: "Αρχική" },
   { href: "/ypiresies/", label: "Υπηρεσίες" },
+  { href: "/nea/", label: "Νέα" },
   { href: "/epikoinonia/", label: "Επικοινωνία" },
 ] as const;
 
@@ -182,7 +187,10 @@ export function canonicalUrl(path: string): string {
 export function isCurrent(pathname: string, href: string): boolean {
   const trim = (value: string) =>
     value.length > 1 && value.endsWith("/") ? value.slice(0, -1) : value;
-  return trim(pathname) === trim(href);
+  const current = trim(pathname);
+  const target = trim(href);
+  if (target === "/") return current === "/";
+  return current === target || current.startsWith(`${target}/`);
 }
 
 export function businessJsonLd(): string {

@@ -3,6 +3,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Hours from "../components/Hours.astro";
 import Team from "../components/Team.astro";
 import { emailHref, mapsUrl, pages, phoneHref, services, site } from "../data/site";
+import PostList from "../components/PostList.astro";
+import { getPostSummaries } from "../sanity/posts";
+
+const latestPosts = (await getPostSummaries()).slice(0, 3);
 
 const numbered = services.map((service, index) => ({
   ...service,
@@ -47,6 +51,20 @@ const numbered = services.map((service, index) => ({
       </div>
     </div>
   </section>
+
+  {
+    latestPosts.length > 0 && (
+      <section class="section" aria-labelledby="news-heading">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="news-heading">Νέα</h2>
+            <a href="/nea/">Όλα</a>
+          </div>
+          <PostList posts={latestPosts} />
+        </div>
+      </section>
+    )
+  }
 
   <section class="section" aria-labelledby="services-heading">
     <div class="wrap">

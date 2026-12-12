@@ -59,4 +59,6 @@ Unknown URLs use `dist/404.html`, which Cloudflare Pages serves as the 404 page.
 | --- | --- |
 | `/` | Home |
 | `/ypiresies/` | Services |
+| `/nea/` | News and announcements, from Sanity at build time |
 | `/epikoinonia/` | Contact |
+| `/studio` | Sanity Studio for writing posts. Not part of the public sitemap. |

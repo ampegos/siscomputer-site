@@ -1,0 +1,19 @@
+---
+interface LinkMark {
+  markDef?: { href?: string };
+}
+
+const node = Astro.props.node as LinkMark | undefined;
+const href = typeof node?.markDef?.href === "string" ? node.markDef.href : "";
+const external = href.startsWith("http://") || href.startsWith("https://");
+---
+
+{
+  href ? (
+    <a href={href} rel={external ? "noopener noreferrer" : undefined} target={external ? "_blank" : undefined}>
+      <slot />
+    </a>
+  ) : (
+    <slot />
+  )
+}

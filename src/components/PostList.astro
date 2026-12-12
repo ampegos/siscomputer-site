@@ -1,0 +1,27 @@
+---
+import { formatPostDate, kindLabel, type PostSummary } from "../sanity/posts";
+
+interface Props {
+  posts: PostSummary[];
+}
+
+const { posts } = Astro.props;
+---
+
+<div class="post-list">
+  {
+    posts.map((post) => {
+      const label = kindLabel(post.kind);
+      return (
+        <a class="post-card" href={`/nea/${post.slug}/`}>
+          <p class="post-kicker">
+            {label && <span>{label}</span>}
+            <time datetime={post.publishedAt}>{formatPostDate(post.publishedAt)}</time>
+          </p>
+          <span class="service-title">{post.title}</span>
+          {post.excerpt && <span class="service-summary">{post.excerpt}</span>}
+        </a>
+      );
+    })
+  }
+</div>

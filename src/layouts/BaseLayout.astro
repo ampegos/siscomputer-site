@@ -9,11 +9,15 @@ interface Props {
   description: string;
   path: string;
   noindex?: boolean;
+  image?: string;
+  imageAlt?: string;
+  extraJsonLd?: string;
 }
 
-const { title, description, path, noindex = false } = Astro.props;
+const { title, description, path, noindex = false, image, imageAlt, extraJsonLd } = Astro.props;
 const canonical = canonicalUrl(path);
-const ogImage = new URL("/og.png", site.url).href;
+const ogImage = image ?? new URL("/og.png", site.url).href;
+const ogImageAlt = imageAlt ?? "SIScomputer, Πλατεία Ελευθερίας 23, Σιδηρόκαστρο";
 const jsonLd = businessJsonLd();
 ---
 
@@ -41,15 +45,16 @@ const jsonLd = businessJsonLd();
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="SIScomputer, Πλατεία Ελευθερίας 23, Σιδηρόκαστρο" />
+    {image ? null : <meta property="og:image:type" content="image/png" />}
+    {image ? null : <meta property="og:image:width" content="1200" />}
+    {image ? null : <meta property="og:image:height" content="630" />}
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <script type="application/ld+json" set:html={jsonLd} />
+    {extraJsonLd && <script type="application/ld+json" set:html={extraJsonLd} />}
   </head>
   <body>
     <a class="skip" href="#main">Μετάβαση στο περιεχόμενο</a>
