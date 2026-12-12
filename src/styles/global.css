@@ -837,7 +837,8 @@ a.btn-on-deep {
 .btn-primary:focus-visible,
 .btn-on-deep:focus-visible,
 .header-phone:focus-visible,
-.header-facebook:focus-visible {
+.header-facebook:focus-visible,
+.post-share-facebook:focus-visible {
   outline-color: var(--brand);
 }
 
@@ -1060,9 +1061,35 @@ a.btn-on-deep {
 .post-footer {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem 1.25rem;
   margin-top: 0.35rem;
   font-weight: 700;
+}
+
+.post-share-facebook {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: #1877f3;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 1px rgba(18, 20, 18, 0.08);
+}
+
+.post-share-facebook:hover {
+  background: #0f65d8;
+  color: #fff;
+  text-decoration: none;
+}
+
+.post-share-facebook-icon {
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
 .news-empty .closing {
