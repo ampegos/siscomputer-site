@@ -4,8 +4,9 @@
   --ink: #1c1916;
   --muted: #56504a;
   --line: #ddd6c8;
-  --accent: #8a3410;
-  --deep: #17382c;
+  --accent: #2f5010;
+  --deep: #2f5010;
+  --brand: #8dc138;
   --deep-ink: #f4f1ea;
   --copper: #c65a24;
   --max: 72rem;
@@ -119,7 +120,7 @@ p,
   content: "";
   display: block;
   height: 6px;
-  background: linear-gradient(90deg, var(--deep) 0 72%, var(--copper) 72% 100%);
+  background: var(--brand);
 }
 
 .header-inner {
@@ -134,9 +135,18 @@ p,
   margin-right: auto;
   color: var(--ink);
   text-decoration: none;
-  font-weight: 700;
-  font-size: 1.15rem;
-  letter-spacing: -0.04em;
+  line-height: 0;
+}
+
+.brand img,
+.footer-logo {
+  display: block;
+  width: auto;
+  height: 3.25rem;
+}
+
+.footer-logo {
+  margin-bottom: 0.85rem;
 }
 
 .nav {
@@ -178,7 +188,7 @@ p,
 
 .header-phone:hover {
   text-decoration: none;
-  background: #10281f;
+  background: #243c0c;
 }
 
 main {
@@ -206,6 +216,19 @@ main {
   line-height: 0.92;
   letter-spacing: -0.045em;
   font-weight: 700;
+}
+
+.hero h1.hero-logo {
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.hero-logo img {
+  display: block;
+  width: min(11.5rem, 46vw);
+  height: auto;
 }
 
 .page-hero h1 {
@@ -259,7 +282,7 @@ main {
 }
 
 .btn-primary:hover {
-  background: #10281f;
+  background: #243c0c;
   text-decoration: none;
 }
 
@@ -419,7 +442,7 @@ main {
 }
 
 .panel-deep .eyebrow {
-  color: #e7c4a8;
+  color: #e5f3c4;
 }
 
 .hours div {
@@ -453,7 +476,7 @@ main {
 }
 
 .panel-deep .hours .is-closed {
-  color: #e7c4a8;
+  color: #e5f3c4;
 }
 
 .address-block {
@@ -585,13 +608,13 @@ main {
   padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom));
   background: var(--deep);
   color: var(--deep-ink);
-  border-top: 3px solid var(--copper);
+  border-top: 3px solid var(--brand);
   font-weight: 700;
   text-decoration: none;
 }
 
 .callbar:hover {
-  background: #10281f;
+  background: #243c0c;
   text-decoration: none;
 }
 

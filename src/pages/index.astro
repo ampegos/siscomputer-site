@@ -13,7 +13,10 @@ const numbered = services.map((service, index) => ({
   <section class="page-hero hero">
     <div class="wrap">
       <p class="eyebrow">{site.locality}</p>
-      <h1>{site.name}</h1>
+      <h1 class="hero-logo">
+        <img src="/logo.svg" width="1400" height="1400" alt="" />
+        <span class="sr-only">{site.name}</span>
+      </h1>
       <p class="lede">
         Υπολογιστές και laptop, κινητά και αξεσουάρ, επισκευές, πληροφορική για επιχειρήσεις,
         εκτυπώσεις, δικτύωση και το ταχυδρομείο του Σιδηροκάστρου μέσα στο κατάστημα.

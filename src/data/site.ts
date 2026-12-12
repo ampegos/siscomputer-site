@@ -134,7 +134,8 @@ export function businessJsonLd(): string {
     url: site.url,
     telephone: site.phoneTel,
     email: site.email,
-    image: `${site.url}/og.png`,
+    image: `${site.url}/logo.png`,
+    logo: `${site.url}/logo.png`,
     description: pages.home.description,
     address: {
       "@type": "PostalAddress",
