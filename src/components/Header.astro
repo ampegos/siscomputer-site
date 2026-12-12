@@ -1,0 +1,25 @@
+---
+import { isCurrent, nav, phoneHref, site } from "../data/site";
+
+const pathname = Astro.url.pathname;
+---
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">SIScomputer</a>
+    <nav class="nav" aria-label="Κύρια">
+      <ul>
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={isCurrent(pathname, item.href) ? "page" : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <a class="header-phone" href={phoneHref}>{site.phoneDisplay}</a>
+  </div>
+</header>

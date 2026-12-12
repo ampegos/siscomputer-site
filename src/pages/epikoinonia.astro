@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Hours from "../components/Hours.astro";
+import { emailHref, mapsUrl, pages, phoneHref, site } from "../data/site";
+---
+
+<BaseLayout title={pages.contact.title} description={pages.contact.description} path="/epikoinonia/">
+  <header class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">SIScomputer</p>
+      <h1>Επικοινωνία</h1>
+      <p class="lede">
+        Το κατάστημα είναι στην Πλατεία Ελευθερίας, στο Σιδηρόκαστρο. Καλέστε, στείλτε email ή ελάτε στο
+        κατάστημα.
+      </p>
+    </div>
+  </header>
+
+  <div class="section">
+    <div class="wrap contact-grid">
+      <div class="panel panel-deep">
+        <p class="eyebrow">Κατάστημα</p>
+        <h2>Στοιχεία</h2>
+        <address class="address-block">
+          {site.street}<br />
+          {site.locality} {site.postalCode}
+        </address>
+        <a class="big-phone" href={phoneHref}>{site.phoneDisplay}</a>
+        <div class="stack">
+          <a href={emailHref}>{site.email}</a>
+          <a href={site.facebook} rel="noopener noreferrer" target="_blank">
+            Facebook
+            <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+          </a>
+          <a class="btn btn-on-deep" href={mapsUrl} rel="noopener noreferrer" target="_blank">
+            Οδηγίες στον χάρτη
+            <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+          </a>
+        </div>
+      </div>
+      <div class="panel">
+        <Hours heading="Ωράριο καταστήματος" />
+      </div>
+    </div>
+  </div>
+</BaseLayout>

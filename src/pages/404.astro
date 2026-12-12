@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { pages } from "../data/site";
+---
+
+<BaseLayout
+  title={pages.notFound.title}
+  description={pages.notFound.description}
+  path="/404.html"
+  noindex
+>
+  <header class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">404</p>
+      <h1>Η σελίδα δεν βρέθηκε</h1>
+      <p class="lede">Αυτή η διεύθυνση δεν αντιστοιχεί σε σελίδα του SIScomputer.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/">Αρχική</a>
+        <a class="btn btn-ghost" href="/epikoinonia/">Επικοινωνία</a>
+      </div>
+    </div>
+  </header>
+</BaseLayout>

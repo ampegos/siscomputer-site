@@ -1,0 +1,43 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { pages, phoneHref, services, site } from "../data/site";
+
+const numbered = services.map((service, index) => ({
+  ...service,
+  number: String(index + 1).padStart(2, "0"),
+}));
+---
+
+<BaseLayout title={pages.services.title} description={pages.services.description} path="/ypiresies/">
+  <header class="page-hero">
+    <div class="wrap">
+      <p class="eyebrow">SIScomputer</p>
+      <h1>Υπηρεσίες</h1>
+      <p class="lede">
+        Υπολογιστές και laptop, κινητά και αξεσουάρ, επισκευές, πληροφορική για επιχειρήσεις,
+        εκτυπώσεις, δικτύωση και το ταχυδρομείο του Σιδηροκάστρου μέσα στο κατάστημα.
+      </p>
+    </div>
+  </header>
+
+  <div class="section">
+    <div class="wrap">
+      {
+        numbered.map((service) => (
+          <article class="service-article" id={service.id}>
+            <p class="num">{service.number}</p>
+            <h2>{service.title}</h2>
+            <p>{service.body}</p>
+          </article>
+        ))
+      }
+      <p class="closing">
+        Οι τιμές και η διαθεσιμότητα δίνονται στο κατάστημα και τηλεφωνικά.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+        <a class="btn btn-ghost" href="/epikoinonia/">Επικοινωνία</a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

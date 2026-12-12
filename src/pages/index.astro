@@ -1,0 +1,105 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Hours from "../components/Hours.astro";
+import { emailHref, mapsUrl, pages, phoneHref, services, site } from "../data/site";
+
+const numbered = services.map((service, index) => ({
+  ...service,
+  number: String(index + 1).padStart(2, "0"),
+}));
+---
+
+<BaseLayout title={pages.home.title} description={pages.home.description} path="/">
+  <section class="page-hero hero">
+    <div class="wrap">
+      <p class="eyebrow">{site.locality}</p>
+      <h1>{site.name}</h1>
+      <p class="lede">
+        Υπολογιστές και laptop, κινητά και αξεσουάρ, επισκευές, πληροφορική για επιχειρήσεις,
+        εκτυπώσεις, δικτύωση και το ταχυδρομείο του Σιδηροκάστρου μέσα στο κατάστημα.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+        <a class="btn btn-ghost" href="/ypiresies/">Υπηρεσίες</a>
+      </div>
+      <p class="hero-meta">
+        <a href="/epikoinonia/">{site.street}, {site.locality} {site.postalCode}</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section" aria-label="Στοιχεία επικοινωνίας">
+    <div class="wrap">
+      <ul class="facts">
+        <li>
+          <a class="fact" href={phoneHref}>
+            <span>Τηλέφωνο</span>
+            <strong>{site.phoneDisplay}</strong>
+          </a>
+        </li>
+        <li>
+          <a class="fact" href={emailHref}>
+            <span>Email</span>
+            <strong>{site.email}</strong>
+          </a>
+        </li>
+        <li>
+          <a class="fact" href={site.facebook} rel="noopener noreferrer" target="_blank">
+            <span>Facebook</span>
+            <strong>
+              {site.name}
+              <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+            </strong>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="services-heading">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="services-heading">Υπηρεσίες</h2>
+        <a href="/ypiresies/">Αναλυτικά</a>
+      </div>
+      <div class="service-list">
+        {
+          numbered.map((service) => (
+            <a class="service-link" href={`/ypiresies/#${service.id}`}>
+              <span class="num">{service.number}</span>
+              <span>
+                <span class="service-title">{service.title}</span>
+                <span class="service-summary">{service.summary}</span>
+              </span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-label="Επίσκεψη στο κατάστημα">
+    <div class="wrap visit">
+      <div class="panel">
+        <Hours heading="Ωράριο καταστήματος" />
+      </div>
+      <div class="panel panel-deep">
+        <p class="eyebrow">Διεύθυνση</p>
+        <h2>Ελάτε στο κατάστημα</h2>
+        <address class="address-block">
+          {site.street}<br />
+          {site.locality} {site.postalCode}
+        </address>
+        <a class="big-phone" href={phoneHref}>{site.phoneDisplay}</a>
+        <div class="stack">
+          <a href={emailHref}>{site.email}</a>
+          <a class="btn btn-on-deep" href={mapsUrl} rel="noopener noreferrer" target="_blank">
+            Οδηγίες στον χάρτη
+            <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

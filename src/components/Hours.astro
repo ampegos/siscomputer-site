@@ -1,0 +1,23 @@
+---
+import { hours } from "../data/site";
+
+interface Props {
+  heading?: string;
+}
+
+const { heading = "Ωράριο" } = Astro.props;
+---
+
+<section class="hours-block" aria-labelledby="hours-heading">
+  <h2 id="hours-heading">{heading}</h2>
+  <dl class="hours">
+    {
+      hours.map((row) => (
+        <div>
+          <dt>{row.days}</dt>
+          <dd class={row.closed ? "is-closed" : undefined}>{row.time}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>

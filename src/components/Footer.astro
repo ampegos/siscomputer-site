@@ -1,0 +1,31 @@
+---
+import { emailHref, nav, phoneHref, site } from "../data/site";
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <p class="footer-name">{site.name}</p>
+        <address>
+          {site.street}<br />
+          {site.locality} {site.postalCode}
+        </address>
+      </div>
+      <nav class="footer-nav" aria-label="Σελίδες">
+        {nav.map((item) => <a href={item.href}>{item.label}</a>)}
+      </nav>
+      <div class="footer-contact">
+        <p><a href={phoneHref}>{site.phoneDisplay}</a></p>
+        <p><a href={emailHref}>{site.email}</a></p>
+        <p>
+          <a href={site.facebook} rel="noopener noreferrer" target="_blank">
+            Facebook
+            <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+          </a>
+        </p>
+      </div>
+    </div>
+    <p class="legal">{site.alternateName} · {site.legalName}</p>
+  </div>
+</footer>
