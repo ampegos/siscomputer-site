@@ -272,34 +272,6 @@ main {
   line-height: 1.25;
 }
 
-.hour-pills {
-  display: grid;
-  gap: 0.55rem;
-  margin-top: 0.35rem;
-}
-
-.hour-pills li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  align-items: baseline;
-  font-size: 0.95rem;
-}
-
-.hour-pills span {
-  color: var(--muted);
-}
-
-.hour-pills strong {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.hour-pills .is-closed {
-  color: var(--muted);
-  font-weight: 650;
-}
-
 .lede {
   margin-top: 1rem;
   max-width: 40rem;
@@ -343,11 +315,12 @@ main {
 
 .btn-primary {
   background: var(--ink);
-  color: white;
+  color: #fff;
 }
 
 .btn-primary:hover {
   background: #000;
+  color: #fff;
   text-decoration: none;
 }
 
@@ -364,12 +337,13 @@ main {
 
 .btn-on-deep {
   background: var(--ink);
-  color: white;
+  color: #fff;
   border-color: var(--ink);
 }
 
 .btn-on-deep:hover {
   background: #000;
+  color: #fff;
   text-decoration: none;
 }
 
@@ -516,12 +490,47 @@ main {
   color: var(--ink);
 }
 
+.panel-deep a.btn,
+.panel-deep a.btn-on-deep,
+.panel-deep a.btn-primary,
+a.btn-primary,
+a.btn-on-deep {
+  color: #fff;
+}
+
 .panel-deep .eyebrow {
   color: var(--accent);
 }
 
 .hours-block h2 {
   margin-bottom: 0.25rem;
+}
+
+.hours-status {
+  display: inline-flex;
+  align-items: center;
+  margin: 0.55rem 0 0.15rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: #ecefe8;
+  color: var(--muted);
+}
+
+.hours-status[data-state="open"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.hours-status[data-state="closed"] {
+  background: #f0ece8;
+  color: #7a5c4a;
+}
+
+.float-card-hours .hours-block h2 {
+  font-size: 1.15rem;
 }
 
 .hours div {
@@ -697,6 +706,15 @@ main {
   box-shadow: var(--shadow);
   font-weight: 700;
   text-decoration: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(1.25rem);
+}
+
+.callbar.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
 }
 
 .callbar:hover {
@@ -814,9 +832,15 @@ main {
   .service-link,
   .btn,
   .fact,
-  .header-phone,
-  .callbar {
+  .header-phone {
     transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .callbar {
+    transition:
+      background-color 150ms ease,
+      opacity 180ms ease,
+      transform 180ms ease;
   }
 }
 

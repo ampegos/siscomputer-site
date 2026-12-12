@@ -21,10 +21,42 @@ export const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encode
   `${site.street}, ${site.locality} ${site.postalCode}`,
 )}`;
 
-export const hours = [
-  { days: "Δευτέρα, Τρίτη, Παρασκευή", time: "09:00–21:00", closed: false },
-  { days: "Τετάρτη, Πέμπτη, Σάββατο", time: "09:00–15:00", closed: false },
-  { days: "Κυριακή", time: "Κλειστά", closed: true },
+/** day: JS getDay() — 0 Κυριακή … 6 Σάββατο */
+export const schedule = [
+  {
+    label: "Δευτέρα, Τρίτη, Παρασκευή",
+    days: [1, 2, 5],
+    opens: "09:00",
+    closes: "21:00",
+  },
+  {
+    label: "Τετάρτη, Πέμπτη, Σάββατο",
+    days: [3, 4, 6],
+    opens: "09:00",
+    closes: "15:00",
+  },
+  {
+    label: "Κυριακή",
+    days: [0],
+    opens: null,
+    closes: null,
+  },
+] as const;
+
+export const hours = schedule.map((row) => ({
+  days: row.label,
+  time: row.opens && row.closes ? `${row.opens}–${row.closes}` : "Κλειστά",
+  closed: row.opens === null,
+}));
+
+export const schemaDayNames = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
 ] as const;
 
 export type Service = {
@@ -144,20 +176,14 @@ export function businessJsonLd(): string {
       postalCode: site.postalCode,
       addressCountry: site.country,
     },
-    openingHoursSpecification: [
-      {
+    openingHoursSpecification: schedule
+      .filter((row) => row.opens && row.closes)
+      .map((row) => ({
         "@type": "OpeningHoursSpecification",
-        dayOfWeek: ["Monday", "Tuesday", "Friday"],
-        opens: "09:00",
-        closes: "21:00",
-      },
-      {
-        "@type": "OpeningHoursSpecification",
-        dayOfWeek: ["Wednesday", "Thursday", "Saturday"],
-        opens: "09:00",
-        closes: "15:00",
-      },
-    ],
+        dayOfWeek: row.days.map((day) => schemaDayNames[day]),
+        opens: row.opens,
+        closes: row.closes,
+      })),
     hasMap: mapsUrl,
     sameAs: [site.facebook],
   };

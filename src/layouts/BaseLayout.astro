@@ -57,6 +57,28 @@ const jsonLd = businessJsonLd();
       <slot />
     </main>
     <Footer />
-    <a class="callbar" href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+    <a class="callbar" href={phoneHref} data-callbar>Καλέστε {site.phoneDisplay}</a>
+    <script>
+      const callbar = document.querySelector<HTMLElement>("[data-callbar]");
+      if (callbar) {
+        const cta = document.querySelector("[data-call-cta]");
+        const show = () => callbar.classList.add("is-visible");
+        const hide = () => callbar.classList.remove("is-visible");
+
+        if (!cta || typeof IntersectionObserver !== "function") {
+          show();
+        } else {
+          const observer = new IntersectionObserver(
+            ([entry]) => {
+              if (!entry) return;
+              if (entry.isIntersecting) hide();
+              else show();
+            },
+            { threshold: 0 },
+          );
+          observer.observe(cta);
+        }
+      }
+    </script>
   </body>
 </html>
