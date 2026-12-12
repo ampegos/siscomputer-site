@@ -53,70 +53,75 @@ const showFilters = presentKinds.length > 0;
   </header>
 
   <div class="section">
-    <div class="wrap">
+    <div class="wrap news-layout">
+      <div class="news-main">
+        {
+          posts.length === 0 ? (
+            <div class="news-empty">
+              <p class="closing">
+                {activeKind
+                  ? `Δεν υπάρχουν δημοσιεύσεις με ετικέτα «${kindLabel(activeKind)}».`
+                  : "Δεν υπάρχουν δημοσιεύσεις ακόμα. Περάστε από το κατάστημα ή καλέστε μας."}
+              </p>
+              <div class="actions">
+                {activeKind ? (
+                  <a class="btn btn-ghost" href="/nea/">
+                    Όλα τα νέα
+                  </a>
+                ) : null}
+                <a class="btn btn-primary" href="/epikoinonia/">Επικοινωνία</a>
+                <a class="btn btn-ghost" href="/ypiresies/">Υπηρεσίες</a>
+              </div>
+            </div>
+          ) : (
+            <PostList posts={posts} />
+          )
+        }
+        {
+          !activeKind && pageCount > 1 && (
+            <nav class="pager" aria-label="Σελίδες νέων">
+              <p class="pager-status">
+                Σελίδα {page} από {pageCount}
+              </p>
+              <div class="pager-links">
+                {newerPath && (
+                  <a class="btn btn-ghost" href={newerPath}>
+                    Νεότερα
+                  </a>
+                )}
+                {olderPath && (
+                  <a class="btn btn-ghost pager-older" href={olderPath}>
+                    Παλαιότερα
+                  </a>
+                )}
+              </div>
+            </nav>
+          )
+        }
+      </div>
       {
         showFilters && (
-          <nav class="news-filters" aria-label="Φίλτρο ετικετών">
-            <a
-              class:list={["news-filter", !activeKind && "is-active"]}
-              href="/nea/"
-              aria-current={!activeKind ? "page" : undefined}
-            >
-              Όλα
-            </a>
-            {presentKinds.map((kind) => (
+          <aside class="news-sidebar">
+            <p class="news-sidebar-title">Ετικέτες</p>
+            <nav class="news-filters" aria-label="Φίλτρο ετικετών">
               <a
-                class:list={["news-filter", activeKind === kind && "is-active"]}
-                href={newsKindPath(kind)}
-                aria-current={activeKind === kind ? "page" : undefined}
+                class:list={["news-filter", !activeKind && "is-active"]}
+                href="/nea/"
+                aria-current={!activeKind ? "page" : undefined}
               >
-                {kindLabel(kind)}
+                Όλα
               </a>
-            ))}
-          </nav>
-        )
-      }
-      {
-        posts.length === 0 ? (
-          <div class="news-empty">
-            <p class="closing">
-              {activeKind
-                ? `Δεν υπάρχουν δημοσιεύσεις με ετικέτα «${kindLabel(activeKind)}».`
-                : "Δεν υπάρχουν δημοσιεύσεις ακόμα. Περάστε από το κατάστημα ή καλέστε μας."}
-            </p>
-            <div class="actions">
-              {activeKind ? (
-                <a class="btn btn-ghost" href="/nea/">
-                  Όλα τα νέα
+              {presentKinds.map((kind) => (
+                <a
+                  class:list={["news-filter", activeKind === kind && "is-active"]}
+                  href={newsKindPath(kind)}
+                  aria-current={activeKind === kind ? "page" : undefined}
+                >
+                  {kindLabel(kind)}
                 </a>
-              ) : null}
-              <a class="btn btn-primary" href="/epikoinonia/">Επικοινωνία</a>
-              <a class="btn btn-ghost" href="/ypiresies/">Υπηρεσίες</a>
-            </div>
-          </div>
-        ) : (
-          <PostList posts={posts} />
-        )
-      }
-      {
-        !activeKind && pageCount > 1 && (
-          <nav class="pager" aria-label="Σελίδες νέων">
-            <p class="pager-status">
-              Σελίδα {page} από {pageCount}
-            </p>
-            <div class="pager-links">
-              {newerPath && (
-                <a class="btn btn-ghost" href={newerPath}>
-                  Νεότερα
-                </a>
-              )}
-              {olderPath && (
-                <a class="btn btn-ghost pager-older" href={olderPath}>
-                  Παλαιότερα
-                </a>
-              )}
-            </div>
-          </nav>
+              ))}
+            </nav>
+          </aside>
         )
       }
     </div>
