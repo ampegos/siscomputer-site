@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hours from "../components/Hours.astro";
-import { emailHref, mapsUrl, pages, phoneHref, services, site } from "../data/site";
+import { emailHref, hours, mapsUrl, pages, phoneHref, services, site } from "../data/site";
 
 const numbered = services.map((service, index) => ({
   ...service,
@@ -11,23 +11,49 @@ const numbered = services.map((service, index) => ({
 
 <BaseLayout title={pages.home.title} description={pages.home.description} path="/">
   <section class="page-hero hero">
-    <div class="wrap">
-      <p class="eyebrow">{site.locality}</p>
-      <h1 class="hero-logo">
-        <img src="/logo.svg" width="1400" height="1400" alt="" />
-        <span class="sr-only">{site.name}</span>
-      </h1>
-      <p class="lede">
-        Υπολογιστές και laptop, κινητά και αξεσουάρ, επισκευές, πληροφορική για επιχειρήσεις,
-        εκτυπώσεις, δικτύωση και το ταχυδρομείο του Σιδηροκάστρου μέσα στο κατάστημα.
-      </p>
-      <div class="actions">
-        <a class="btn btn-primary" href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
-        <a class="btn btn-ghost" href="/ypiresies/">Υπηρεσίες</a>
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">{site.locality}</p>
+        <h1>Υπολογιστές, κινητά και επισκευές στο Σιδηρόκαστρο.</h1>
+        <p class="lede">
+          Υπολογιστές και laptop, κινητά και αξεσουάρ, επισκευές, πληροφορική για επιχειρήσεις,
+          εκτυπώσεις, δικτύωση και το ταχυδρομείο του Σιδηροκάστρου μέσα στο κατάστημα.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+          <a class="btn btn-ghost" href="/ypiresies/">Υπηρεσίες</a>
+        </div>
       </div>
-      <p class="hero-meta">
-        <a href="/epikoinonia/">{site.street}, {site.locality} {site.postalCode}</a>
-      </p>
+      <div class="hero-stage">
+        <article class="float-card">
+          <p class="eyebrow">Κατάστημα</p>
+          <p class="float-place">
+            {site.street}<br />
+            {site.locality} {site.postalCode}
+          </p>
+          <a class="big-phone" href={phoneHref}>{site.phoneDisplay}</a>
+          <div class="stack">
+            <a href={emailHref}>{site.email}</a>
+            <a class="btn btn-primary" href={mapsUrl} rel="noopener noreferrer" target="_blank">
+              Οδηγίες στον χάρτη
+              <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+            </a>
+          </div>
+        </article>
+        <article class="float-card float-card-hours">
+          <p class="eyebrow">Ωράριο</p>
+          <ul class="hour-pills">
+            {
+              hours.map((row) => (
+                <li>
+                  <span>{row.days}</span>
+                  <strong class={row.closed ? "is-closed" : undefined}>{row.time}</strong>
+                </li>
+              ))
+            }
+          </ul>
+        </article>
+      </div>
     </div>
   </section>
 

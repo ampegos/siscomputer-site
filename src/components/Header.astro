@@ -4,10 +4,15 @@ import { isCurrent, nav, phoneHref, site } from "../data/site";
 const pathname = Astro.url.pathname;
 ---
 
+<p class="notice">
+  <a href="/epikoinonia/">{site.street}, {site.locality}</a>
+  <span aria-hidden="true"> · </span>
+  <a href={phoneHref}>{site.phoneDisplay}</a>
+</p>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/">
-      <img src="/logo.svg" width="1400" height="1400" alt="SIScomputer" />
+      <img src="/logo.svg" width="501" height="104" alt="SIScomputer" />
     </a>
     <nav class="nav" aria-label="Κύρια">
       <ul>
