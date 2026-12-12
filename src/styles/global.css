@@ -197,16 +197,28 @@ p,
 
 .header-facebook {
   display: none;
-  color: var(--ink);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.95rem;
   align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
   min-height: 2.75rem;
+  color: #fff;
+  background: #1877f3;
+  text-decoration: none;
+  border-radius: 999px;
+  box-shadow: 0 1px 0 rgba(18, 20, 18, 0.08);
 }
 
 .header-facebook:hover {
-  text-decoration: underline;
+  text-decoration: none;
+  background: #0f65d8;
+  color: #fff;
+}
+
+.header-facebook-icon {
+  display: block;
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 .header-phone {
