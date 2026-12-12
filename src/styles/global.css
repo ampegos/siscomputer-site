@@ -1004,18 +1004,6 @@ a.btn-on-deep {
   .contact-grid .map-panel {
     grid-column: 1 / -1;
   }
-
-  .news-layout {
-    grid-template-columns: minmax(0, 1fr) 14rem;
-    align-items: start;
-    gap: 1.75rem 2rem;
-  }
-
-  .news-sidebar {
-    order: 0;
-    position: sticky;
-    top: 6.5rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1199,7 +1187,6 @@ a.btn-on-deep {
 }
 
 .news-sidebar {
-  order: -1;
   padding: 1rem 1.1rem;
   background: var(--raised);
   border: 1px solid var(--line);
@@ -1243,6 +1230,41 @@ a.btn-on-deep {
 
 .news-main .post-list {
   grid-template-columns: 1fr;
+}
+
+@media (max-width: 899px) {
+  .news-layout {
+    grid-template-areas:
+      "side"
+      "main";
+  }
+
+  .news-main {
+    grid-area: main;
+  }
+
+  .news-sidebar {
+    grid-area: side;
+  }
+}
+
+@media (min-width: 900px) {
+  .news-layout {
+    grid-template-columns: minmax(0, 1fr) 14rem;
+    grid-template-areas: "main side";
+    align-items: start;
+    gap: 1.75rem 2rem;
+  }
+
+  .news-main {
+    grid-area: main;
+  }
+
+  .news-sidebar {
+    grid-area: side;
+    position: sticky;
+    top: 6.5rem;
+  }
 }
 
 .news-empty .closing {
