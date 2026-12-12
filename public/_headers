@@ -10,10 +10,25 @@
 /og.png
   Cache-Control: public, max-age=86400
 
+/icon-sis.svg
+  Cache-Control: public, max-age=86400
+
+/icon-sis-32.png
+  Cache-Control: public, max-age=86400
+
+/icon-sis-48.png
+  Cache-Control: public, max-age=86400
+
+/icon-sis-180.png
+  Cache-Control: public, max-age=86400
+
 /favicon.svg
   Cache-Control: public, max-age=86400
 
 /favicon-32.png
+  Cache-Control: public, max-age=86400
+
+/favicon-48.png
   Cache-Control: public, max-age=86400
 
 /apple-touch-icon.png
