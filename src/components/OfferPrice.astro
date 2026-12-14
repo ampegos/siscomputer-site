@@ -1,36 +1,36 @@
 ---
-import { formatOfferDate, formatPrice, type Offer } from "../sanity/offers";
+import { formatPrice, priceParts, type Offer } from "../sanity/offers";
 
 interface Props {
   offer: Offer;
+  /** "large" for the offer's own page. */
+  size?: "regular" | "large";
 }
 
-const { offer } = Astro.props;
+const { offer, size = "regular" } = Astro.props;
+const price = priceParts(offer.price);
 ---
 
-<p class="offer-prices">
+<p class:list={["offer-tag", size === "large" && "offer-tag-large"]}>
   {
     offer.oldPrice && (
-      <s class="offer-old-price">
-        <span class="sr-only">Αρχική τιμή </span>
-        {formatPrice(offer.oldPrice)}
-      </s>
+      <span class="offer-tag-was">
+        <s>
+          <span class="sr-only">Αρχική τιμή </span>
+          {formatPrice(offer.oldPrice)}
+        </s>
+        {offer.discountPercent && (
+          <span class="offer-tag-cut">
+            <span class="sr-only">, έκπτωση </span>−{offer.discountPercent}%
+          </span>
+        )}
+      </span>
     )
   }
-  <strong class="offer-price">
-    <span class="sr-only">Τιμή προσφοράς </span>
-    {formatPrice(offer.price)}
-  </strong>
+  <span class="sr-only">Τιμή προσφοράς {formatPrice(offer.price)}</span>
+  <span class="offer-tag-price" aria-hidden="true">
+    <span class="offer-tag-whole">{price.whole}</span><span class="offer-tag-cents"
+      >{price.decimal}{price.cents}<span class="offer-tag-currency">€</span></span
+    >
+  </span>
 </p>
-{
-  (offer.validUntil || offer.note) && (
-    <p class="offer-terms">
-      {offer.validUntil && (
-        <span>
-          Ισχύει έως <time datetime={offer.validUntil}>{formatOfferDate(offer.validUntil)}</time>
-        </span>
-      )}
-      {offer.note && <span>{offer.note}</span>}
-    </p>
-  )
-}
