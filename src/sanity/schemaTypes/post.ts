@@ -1,5 +1,6 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { postKinds } from "../kinds";
+import { textBlock } from "./textBlock";
 import { greekSlug } from "../slug";
 
 export const postType = defineType({
@@ -70,40 +71,7 @@ export const postType = defineType({
       title: "Κείμενο",
       type: "array",
       of: [
-        defineArrayMember({
-          type: "block",
-          styles: [
-            { title: "Κανονικό", value: "normal" },
-            { title: "Επικεφαλίδα", value: "h2" },
-            { title: "Μικρότερη επικεφαλίδα", value: "h3" },
-          ],
-          lists: [
-            { title: "Λίστα", value: "bullet" },
-            { title: "Αριθμημένη", value: "number" },
-          ],
-          marks: {
-            decorators: [
-              { title: "Έντονα", value: "strong" },
-              { title: "Πλάγια", value: "em" },
-            ],
-            annotations: [
-              {
-                name: "link",
-                type: "object",
-                title: "Σύνδεσμος",
-                fields: [
-                  defineField({
-                    name: "href",
-                    title: "Διεύθυνση",
-                    type: "url",
-                    validation: (rule) =>
-                      rule.uri({ allowRelative: true, scheme: ["http", "https", "tel", "mailto"] }),
-                  }),
-                ],
-              },
-            ],
-          },
-        }),
+        textBlock,
         defineArrayMember({
           type: "image",
           options: { hotspot: true },

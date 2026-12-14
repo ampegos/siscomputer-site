@@ -1,4 +1,6 @@
 import { defineField, defineType } from "sanity";
+import { greekSlug } from "../slug";
+import { textBlock } from "./textBlock";
 
 const euro = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
 
@@ -11,7 +13,28 @@ export const offerType = defineType({
       name: "title",
       title: "Προϊόν ή υπηρεσία",
       type: "string",
+      description: "Π.χ. «BROTHER HL-L6450DW». Μετά πατήστε «Γράψε περιγραφή με AI» στο μενού κάτω δεξιά.",
       validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "slug",
+      title: "Διεύθυνση",
+      type: "slug",
+      description: "Το κομμάτι της διεύθυνσης της σελίδας του προϊόντος. Πατήστε Generate από τον τίτλο.",
+      options: {
+        source: "title",
+        maxLength: 96,
+        slugify: greekSlug,
+      },
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "sourceUrl",
+      title: "Σελίδα κατασκευαστή (προαιρετικό)",
+      type: "url",
+      description:
+        "Η σελίδα του προϊόντος στο site του κατασκευαστή. Το AI παίρνει από εκεί τα χαρακτηριστικά, ώστε να είναι ακριβή.",
+      validation: (rule) => rule.uri({ scheme: ["http", "https"] }),
     }),
     defineField({
       name: "image",
@@ -32,8 +55,15 @@ export const offerType = defineType({
       title: "Σύντομη περιγραφή",
       type: "text",
       rows: 3,
-      description: "Π.χ. βασικά χαρακτηριστικά. Έως 220 χαρακτήρες.",
+      description: "Φαίνεται στην κάρτα της προσφοράς. Έως 220 χαρακτήρες.",
       validation: (rule) => rule.max(220),
+    }),
+    defineField({
+      name: "body",
+      title: "Πλήρης περιγραφή",
+      type: "array",
+      description: "Φαίνεται στη σελίδα του προϊόντος. Ελέγξτε τα χαρακτηριστικά πριν το Publish.",
+      of: [textBlock],
     }),
     defineField({
       name: "price",
@@ -74,6 +104,24 @@ export const offerType = defineType({
       description: "Π.χ. «Έως εξαντλήσεως αποθέματος» ή «Μόνο στο κατάστημα».",
     }),
     defineField({
+      name: "stock",
+      title: "Τεμάχια (εσωτερικό)",
+      type: "number",
+      description: "Για εσάς. Δεν εμφανίζεται στο site.",
+      validation: (rule) => rule.min(0).integer(),
+    }),
+    defineField({
+      name: "aiRequest",
+      title: "Αίτημα AI",
+      type: "object",
+      hidden: true,
+      readOnly: true,
+      fields: [
+        defineField({ name: "nonce", type: "string" }),
+        defineField({ name: "at", type: "datetime" }),
+      ],
+    }),
+    defineField({
       name: "order",
       title: "Σειρά",
       type: "number",
@@ -95,16 +143,18 @@ export const offerType = defineType({
       title: "title",
       price: "price",
       until: "validUntil",
+      stock: "stock",
       media: "image",
     },
-    prepare({ title, price, until, media }) {
+    prepare({ title, price, until, stock, media }) {
       const priceText = typeof price === "number" ? euro.format(price) : undefined;
       const untilText =
         typeof until === "string" ? `έως ${new Date(until).toLocaleDateString("el-GR")}` : undefined;
+      const stockText = typeof stock === "number" ? `${stock} τεμ.` : undefined;
       return {
         title,
         media,
-        subtitle: [priceText, untilText].filter(Boolean).join(" · "),
+        subtitle: [priceText, untilText, stockText].filter(Boolean).join(" · "),
       };
     },
   },

@@ -89,6 +89,16 @@ In `/studio` → «Προσφορές», create a document with the product, pho
 
 Active offers (started, and not past their end date in Athens time) appear on `/prosfores/` and, up to 3, on the home page. «Σειρά» puts an offer first (smaller number first). An offer is hidden from the first day after «Ισχύει έως»: the deploy workflow also runs every night so this happens without an edit. With no end date it stays until it is unpublished or deleted.
 
+### AI description
+
+In an offer, write the model in «Προϊόν ή υπηρεσία» (for example «BROTHER HL-L6450DW»), optionally paste the maker's product page in «Σελίδα κατασκευαστή», then choose **«Γράψε περιγραφή με AI»** from the actions menu next to Publish. In about 10–30 seconds DeepSeek fills «Σύντομη περιγραφή» (the card) and «Πλήρης περιγραφή» (the offer's own page, `/prosfores/<slug>/`) in the draft. Check the features, then Publish. With a maker's page the features come from it; without one DeepSeek writes only what it knows, so check carefully.
+
+«Τεμάχια (εσωτερικό)» is for the shop only: the site never shows it. The Sanity dataset is public, though, so someone using the API could read it.
+
+How it works: the button stores a one-time code in the draft, then calls the Cloudflare Pages Function `functions/api/offer-description.ts`, which checks the code in Sanity, asks DeepSeek and returns the text. The DeepSeek key never reaches the browser. The deploy workflow copies `DEEPSEEK_API_KEY` and `SANITY_WRITE_TOKEN` (as `SANITY_TOKEN`) from the GitHub secrets into the Pages project. If that step warns, add them by hand in Cloudflare → Pages → siscomputer-site → Settings → Variables and Secrets.
+
+The button only works on the deployed site (`https://siscomputer.gr/studio`), or locally with `npx wrangler pages dev dist` and a `.dev.vars` file holding the two keys; `npm run studio` and `npm run dev` have no `/api`.
+
 ## Weekly tech news drafts
 
 Every Monday the `Weekly tech news drafts` workflow writes 1 tech news article and 2 practical guides (tricks and how-tos for Windows, Linux, Android and iOS), and saves them in Sanity as **drafts**: news of kind «Τεχνολογία», guides of kind «Συμβουλές». Nothing is published: open `/studio`, read and fix the drafts, then press Publish. The site rebuilds as for any other post.
