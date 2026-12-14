@@ -1,8 +1,7 @@
 ---
 import NewsListing from "../../../components/NewsListing.astro";
-import { postKinds, type PostKind } from "../../../sanity/kinds";
 import { newsPageCount, newsPageSlice } from "../../../sanity/pagination";
-import { getPostSummaries } from "../../../sanity/posts";
+import { getPostSummaries, kindCounts } from "../../../sanity/posts";
 
 export async function getStaticPaths() {
   const allPosts = await getPostSummaries();
@@ -18,15 +17,12 @@ const pageCount = newsPageCount(allPosts.length);
 if (!Number.isInteger(page) || page < 2 || page > pageCount) {
   throw new Error(`News page ${Astro.params.page} is outside 2–${pageCount}.`);
 }
-
-const presentKinds = postKinds
-  .map((item) => item.value)
-  .filter((value): value is PostKind => allPosts.some((post) => post.kind === value));
 ---
 
 <NewsListing
   posts={newsPageSlice(allPosts, page)}
   page={page}
   pageCount={pageCount}
-  presentKinds={presentKinds}
+  totalCount={allPosts.length}
+  kinds={kindCounts(allPosts)}
 />

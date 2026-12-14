@@ -1,7 +1,7 @@
 ---
 import NewsListing from "../../../components/NewsListing.astro";
 import { isPostKind, kindLabel, postKinds, type PostKind } from "../../../sanity/kinds";
-import { getPostSummaries } from "../../../sanity/posts";
+import { getPostSummaries, kindCounts } from "../../../sanity/posts";
 
 export async function getStaticPaths() {
   const allPosts = await getPostSummaries();
@@ -19,9 +19,6 @@ if (!isPostKind(kindParam)) {
 const kind: PostKind = kindParam;
 const allPosts = await getPostSummaries();
 const posts = allPosts.filter((post) => post.kind === kind);
-const presentKinds = postKinds
-  .map((item) => item.value)
-  .filter((value) => allPosts.some((post) => post.kind === value));
 ---
 
 <NewsListing
@@ -29,7 +26,8 @@ const presentKinds = postKinds
   page={1}
   pageCount={1}
   activeKind={kind}
-  presentKinds={presentKinds}
+  totalCount={allPosts.length}
+  kinds={kindCounts(allPosts)}
   heading={`Νέα: ${kindLabel(kind)}`}
   lede={`Δημοσιεύσεις με ετικέτα «${kindLabel(kind)}» από το SIScomputer στο Σιδηρόκαστρο.`}
 />

@@ -1,0 +1,62 @@
+---
+interface Props {
+  url: string;
+  title: string;
+}
+
+const { url, title } = Astro.props;
+const text = `${title} ${url}`;
+const facebook = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+const viber = `viber://forward?text=${encodeURIComponent(text)}`;
+const whatsapp = `https://wa.me/?text=${encodeURIComponent(text)}`;
+---
+
+<div class="post-share" data-share data-url={url} data-title={title}>
+  <p class="post-share-title" id="share-title">Στείλτε το σε κάποιον</p>
+  <div class="post-share-buttons" role="group" aria-labelledby="share-title">
+    <button class="share-btn share-native" type="button" data-share-native hidden>Κοινοποίηση</button>
+    <a class="share-btn share-facebook" href={facebook} rel="noopener noreferrer" target="_blank">
+      Facebook<span class="sr-only"> (ανοίγει σε νέα καρτέλα)</span>
+    </a>
+    <a class="share-btn share-viber" href={viber}>Viber</a>
+    <a class="share-btn share-whatsapp" href={whatsapp} rel="noopener noreferrer" target="_blank">
+      WhatsApp<span class="sr-only"> (ανοίγει σε νέα καρτέλα)</span>
+    </a>
+    <button class="share-btn" type="button" data-share-copy>Αντιγραφή συνδέσμου</button>
+  </div>
+  <p class="post-share-status" data-share-status role="status"></p>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-share]");
+  const url = root?.dataset.url;
+  const title = root?.dataset.title;
+  const status = root?.querySelector<HTMLElement>("[data-share-status]");
+  const native = root?.querySelector<HTMLButtonElement>("[data-share-native]");
+  const copy = root?.querySelector<HTMLButtonElement>("[data-share-copy]");
+
+  if (root && url && title && status) {
+    const say = (message: string) => {
+      status.textContent = message;
+      window.setTimeout(() => {
+        if (status.textContent === message) status.textContent = "";
+      }, 4000);
+    };
+
+    if (native && typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
+      native.hidden = false;
+      native.addEventListener("click", () => {
+        navigator.share({ title, url }).catch(() => undefined);
+      });
+    }
+
+    copy?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        say("Ο σύνδεσμος αντιγράφηκε.");
+      } catch {
+        say(`Η αντιγραφή δεν έγινε. Ο σύνδεσμος είναι: ${url}`);
+      }
+    });
+  }
+</script>
