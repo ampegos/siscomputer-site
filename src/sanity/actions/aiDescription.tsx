@@ -40,14 +40,27 @@ export const aiDescriptionAction: DocumentActionComponent = (props) => {
         .patch(draftId, (patch) => patch.set({ aiRequest: { nonce, at: new Date().toISOString() } }))
         .commit();
 
+      const started = Date.now();
       const response = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: props.id, nonce }),
       });
-      const data = (await response.json().catch(() => null)) as (Result & { error?: string }) | null;
-      if (!response.ok || !data || data.error) {
-        throw new Error(data?.error || `Σφάλμα ${response.status}. Δοκιμάστε ξανά σε λίγο.`);
+      // The reply is streamed: spaces while DeepSeek writes, then the JSON.
+      const text = await response.text().catch(() => "");
+      let data: (Result & { error?: string }) | null = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
+      if (!data || data.error) {
+        const seconds = Math.round((Date.now() - started) / 1000);
+        const detail = text.trim().replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 160);
+        throw new Error(
+          data?.error ||
+            `Σφάλμα ${response.status} μετά από ${seconds} δευτ.${detail ? ` (${detail})` : ""}. Αν έχετε VPN, δοκιμάστε χωρίς.`,
+        );
       }
 
       const slug = current?.slug as { current?: string } | undefined;
