@@ -80,3 +80,21 @@ SANITY_AUTH_TOKEN=... GITHUB_PAT=... npm run setup:sanity-webhook
 
 Webhook target: `https://api.github.com/repos/ampegos/siscomputer-site/dispatches`  
 Filter: `_type == "post"` · Dataset: `production` · Trigger: create, update, delete · Drafts off
+
+## Weekly tech news drafts
+
+Every Monday the `Weekly tech news drafts` workflow reads the feeds in `scripts/tech-news/feeds.json`, has DeepSeek pick the most useful stories and write an original Greek article for each, and saves them in Sanity as **drafts** of kind «Τεχνολογία», with a source link at the end. Nothing is published: open `/studio`, read and fix the drafts, then press Publish. The site rebuilds as for any other post.
+
+One-time setup, in GitHub → Settings → Secrets and variables → Actions:
+
+- Secret `DEEPSEEK_API_KEY`: the DeepSeek API key.
+- Secret `SANITY_WRITE_TOKEN`: a Sanity token with the **Editor** role (sanity.io/manage → project → API → Tokens).
+- Variable `DEEPSEEK_MODEL` (optional): another DeepSeek model, default `deepseek-flash`.
+
+Change the sources or the number of articles in `scripts/tech-news/feeds.json`. A story is never written twice: each draft keeps its source in the read-only field «Πηγή (αυτόματο)».
+
+Run it by hand from Actions → Weekly tech news drafts → Run workflow (tick the box for a dry run), or locally:
+
+```bash
+DEEPSEEK_API_KEY=... npm run tech-news -- --dry-run
+```

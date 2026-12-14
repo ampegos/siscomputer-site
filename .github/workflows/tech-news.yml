@@ -1,0 +1,46 @@
+name: Weekly tech news drafts
+
+# Every Monday, collects tech news from the feeds in scripts/tech-news/feeds.json,
+# has DeepSeek write original Greek articles, and saves them in Sanity as drafts.
+# Drafts are not published, so this never starts a deploy: publishing a draft in
+# Studio does, through check-sanity.yml.
+
+on:
+  schedule:
+    # 06:00 UTC = 08:00 (winter) / 09:00 (summer) in Greece.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the articles, do not save them"
+        type: boolean
+        default: false
+
+concurrency:
+  group: tech-news
+  cancel-in-progress: false
+
+jobs:
+  drafts:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Write drafts
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+        run: npm run tech-news -- ${{ inputs.dry_run && '--dry-run' || '' }}
