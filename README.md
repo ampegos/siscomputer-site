@@ -41,7 +41,7 @@ The preview server prints a local URL (by default `http://localhost:4321`).
 
 ## Cloudflare Pages
 
-This repository does not deploy the site and does not change DNS. When the project is connected to Cloudflare Pages, use:
+GitHub Actions deploys the site to Cloudflare Pages with `wrangler` (see below). This repository does not change DNS. The Cloudflare Pages project uses:
 
 | Setting | Value |
 | --- | --- |
@@ -70,7 +70,7 @@ Publishing a post in Studio stores the content in Sanity. The public HTML is reb
 - code is pushed to `main`
 - the workflow is started by hand
 - Sanity posts a `repository_dispatch` event of type `sanity-content-changed`
-- the scheduled check (every 3 minutes) sees a new or changed published post
+- the scheduled check (`Check Sanity for published changes`, every few minutes) sees a new or changed published post and starts the deploy. It runs apart from the deploy, so it never cancels one.
 
 To wire the instant Sanity webhook (optional, faster than the schedule), create a GitHub PAT with `repo` scope and a Sanity token that can manage webhooks, then run:
 
