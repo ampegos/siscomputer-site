@@ -6,13 +6,15 @@
  * each (not a translation), and saves them in Sanity as drafts of kind
  * "Τεχνολογία". Nothing is published: a person reviews and publishes in Studio.
  *
- * Each article also gets a free photo from Pexels, credited at the end of the
- * text as the Pexels guidelines ask. Without PEXELS_API_KEY, or when nothing
- * fits, the article is saved without an image and the site shows the logo.
+ * Each article also gets a free photo, from Pixabay first and then Pexels,
+ * downloaded into Sanity (both forbid hotlinking) and credited at the end of
+ * the text. Without either key, or when nothing fits, the article is saved
+ * without an image and the site shows the logo.
  *
  * Env:
  *   DEEPSEEK_API_KEY    required
  *   SANITY_WRITE_TOKEN  required unless --dry-run (Editor token)
+ *   PIXABAY_API_KEY     optional, for the article photo
  *   PEXELS_API_KEY      optional, for the article photo
  *   DEEPSEEK_MODEL      optional, default deepseek-flash
  *
@@ -49,25 +51,34 @@ type Draft = {
 };
 
 type Photo = {
-  id: number;
-  url: string;
-  photographer: string;
-  photographer_url: string;
+  provider: "pixabay" | "pexels";
+  id: string;
+  /** The photo's page on the provider, for the credit. */
+  pageUrl: string;
+  author: string;
+  downloadUrl: string;
   alt: string;
-  src: { large2x: string };
 };
+
+const providers = {
+  pixabay: { name: "Pixabay", url: "https://pixabay.com" },
+  pexels: { name: "Pexels", url: "https://www.pexels.com" },
+} as const;
 
 const KIND: PostKind = "technologia";
 const MAX_CANDIDATES = 60;
 const dryRun = process.argv.includes("--dry-run");
 const deepseekKey = process.env.DEEPSEEK_API_KEY;
 const sanityToken = process.env.SANITY_WRITE_TOKEN;
+const pixabayKey = process.env.PIXABAY_API_KEY;
 const pexelsKey = process.env.PEXELS_API_KEY;
 const model = process.env.DEEPSEEK_MODEL || "deepseek-flash";
 
 if (!deepseekKey) fail("Set DEEPSEEK_API_KEY.");
 if (!dryRun && !sanityToken) fail("Set SANITY_WRITE_TOKEN, or run with --dry-run.");
-if (!pexelsKey) console.warn("PEXELS_API_KEY is not set: articles will have no image.");
+if (!pixabayKey && !pexelsKey) {
+  console.warn("Neither PIXABAY_API_KEY nor PEXELS_API_KEY is set: articles will have no image.");
+}
 
 const config: Config = JSON.parse(
   await readFile(new URL("./feeds.json", import.meta.url), "utf8"),
@@ -86,7 +97,9 @@ const collected = (await Promise.all(config.feeds.map(readFeed))).flat();
 const existing = await sanityQuery<{ urls: string[]; slugs: string[]; photos: string[] }>(
   `{"urls": *[_type == "post" && defined(sourceUrl)].sourceUrl,
     "slugs": *[_type == "post" && defined(slug.current)].slug.current,
-    "photos": *[_type == "sanity.imageAsset" && source.name == "pexels"].source.id}`,
+    "photos": *[_type == "sanity.imageAsset" && source.name in ["pixabay", "pexels"]]{
+      "key": source.name + ":" + source.id
+    }.key}`,
 );
 const usedUrls = new Set(existing.urls);
 const usedSlugs = new Set(existing.slugs);
@@ -131,7 +144,7 @@ for (const story of picks) {
 
   if (dryRun) {
     console.log(`\n=== ${doc.title}\n/${slug}/\n${doc.excerpt}\n`);
-    console.log(photo ? `Εικόνα: ${photo.src.large2x}\nAlt: ${imageAlt}\n` : "Εικόνα: καμία\n");
+    console.log(photo ? `Εικόνα (${providers[photo.provider].name}): ${photo.pageUrl}\nAlt: ${imageAlt}\n` : "Εικόνα: καμία\n");
     console.log(plainText(draft, story, photo));
     continue;
   }
@@ -255,43 +268,88 @@ async function deepseek<T>(system: string, user: string): Promise<T> {
   }
 }
 
-/** First landscape Pexels photo not used before, trying each search in turn. */
+/** First landscape photo not used before: each search on Pixabay, then on Pexels. */
 async function findPhoto(queries: string[]): Promise<Photo | undefined> {
-  if (!pexelsKey) return undefined;
-  for (const query of [...queries, "technology"].filter((item) => item?.trim())) {
-    const params = new URLSearchParams({ query, orientation: "landscape", per_page: "15" });
-    try {
-      const response = await fetch(`https://api.pexels.com/v1/search?${params}`, {
-        headers: { Authorization: pexelsKey },
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const photos: Photo[] = (await response.json()).photos ?? [];
-      const photo = photos.find((item) => !usedPhotos.has(String(item.id)));
-      if (photo) {
-        usedPhotos.add(String(photo.id));
-        return photo;
+  const searches = [...queries, "technology"].filter((item) => item?.trim());
+  const sources = [
+    pixabayKey ? searchPixabay : undefined,
+    pexelsKey ? searchPexels : undefined,
+  ].filter((item) => item !== undefined);
+
+  for (const search of sources) {
+    for (const query of searches) {
+      try {
+        const photo = (await search(query)).find(
+          (item) => !usedPhotos.has(`${item.provider}:${item.id}`),
+        );
+        if (photo) {
+          usedPhotos.add(`${photo.provider}:${photo.id}`);
+          return photo;
+        }
+      } catch (error) {
+        console.warn(`Photo search "${query}" failed: ${(error as Error).message}`);
       }
-    } catch (error) {
-      console.warn(`Pexels search "${query}" failed: ${(error as Error).message}`);
     }
   }
-  console.warn("No Pexels photo found: the article will have no image.");
+  if (sources.length > 0) console.warn("No photo found: the article will have no image.");
   return undefined;
+}
+
+async function searchPixabay(query: string): Promise<Photo[]> {
+  const params = new URLSearchParams({
+    key: pixabayKey ?? "",
+    q: query.slice(0, 100),
+    image_type: "photo",
+    orientation: "horizontal",
+    safesearch: "true",
+    min_width: "1200",
+    per_page: "20",
+  });
+  const response = await fetch(`https://pixabay.com/api/?${params}`, {
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!response.ok) throw new Error(`Pixabay HTTP ${response.status}`);
+  const hits: any[] = (await response.json()).hits ?? [];
+  return hits.map((hit) => ({
+    provider: "pixabay",
+    id: String(hit.id),
+    pageUrl: hit.pageURL,
+    author: hit.user,
+    downloadUrl: hit.largeImageURL,
+    alt: hit.tags ?? "",
+  }));
+}
+
+async function searchPexels(query: string): Promise<Photo[]> {
+  const params = new URLSearchParams({ query, orientation: "landscape", per_page: "15" });
+  const response = await fetch(`https://api.pexels.com/v1/search?${params}`, {
+    headers: { Authorization: pexelsKey ?? "" },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!response.ok) throw new Error(`Pexels HTTP ${response.status}`);
+  const photos: any[] = (await response.json()).photos ?? [];
+  return photos.map((photo) => ({
+    provider: "pexels",
+    id: String(photo.id),
+    pageUrl: photo.url,
+    author: photo.photographer,
+    downloadUrl: photo.src.large2x,
+    alt: photo.alt ?? "",
+  }));
 }
 
 /** Uploads the photo to Sanity and returns the value for the mainImage field. */
 async function uploadPhoto(photo: Photo, alt: string) {
   try {
-    const image = await fetch(photo.src.large2x, { signal: AbortSignal.timeout(60_000) });
+    const image = await fetch(photo.downloadUrl, { signal: AbortSignal.timeout(60_000) });
     if (!image.ok) throw new Error(`download HTTP ${image.status}`);
 
     const params = new URLSearchParams({
-      filename: `pexels-${photo.id}.jpg`,
-      creditLine: `${photo.photographer} / Pexels`,
-      sourceName: "pexels",
-      sourceId: String(photo.id),
-      sourceUrl: photo.url,
+      filename: `${photo.provider}-${photo.id}.jpg`,
+      creditLine: `${photo.author} / ${providers[photo.provider].name}`,
+      sourceName: photo.provider,
+      sourceId: photo.id,
+      sourceUrl: photo.pageUrl,
     });
     const response = await fetch(`https://${projectId}.api.sanity.io/v${apiVersion}/assets/images/${dataset}?${params}`, {
       method: "POST",
@@ -360,20 +418,21 @@ function toPortableText(draft: Draft, story: Candidate, photo?: Photo) {
 
   if (photo) {
     const photoKey = key();
-    const pexelsLinkKey = key();
+    const providerKey = key();
+    const provider = providers[photo.provider];
     blocks.push({
       _type: "block",
       _key: key(),
       style: "normal",
       markDefs: [
-        { _type: "link", _key: photoKey, href: photo.url },
-        { _type: "link", _key: pexelsLinkKey, href: "https://www.pexels.com" },
+        { _type: "link", _key: photoKey, href: photo.pageUrl },
+        { _type: "link", _key: providerKey, href: provider.url },
       ],
       children: [
-        { _type: "span", _key: key(), text: "Φωτογραφία: ", marks: ["em"] },
-        { _type: "span", _key: key(), text: photo.photographer, marks: ["em", photoKey] },
+        { _type: "span", _key: key(), text: "Εικόνα: ", marks: ["em"] },
+        { _type: "span", _key: key(), text: photo.author, marks: ["em", photoKey] },
         { _type: "span", _key: key(), text: " στο ", marks: ["em"] },
-        { _type: "span", _key: key(), text: "Pexels", marks: ["em", pexelsLinkKey] },
+        { _type: "span", _key: key(), text: provider.name, marks: ["em", providerKey] },
       ],
     });
   }
@@ -388,7 +447,7 @@ function plainText(draft: Draft, story: Candidate, photo?: Photo): string {
     lines.push(...(section.bullets ?? []).map((bullet) => `  • ${bullet}`));
   }
   lines.push(`Πηγή: ${story.source} — ${story.url}`);
-  if (photo) lines.push(`Φωτογραφία: ${photo.photographer} στο Pexels — ${photo.url}`);
+  if (photo) lines.push(`Εικόνα: ${photo.author} στο ${providers[photo.provider].name} — ${photo.pageUrl}`);
   return lines.join("\n\n");
 }
 
