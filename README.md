@@ -89,6 +89,8 @@ One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 
 - Secret `DEEPSEEK_API_KEY`: the DeepSeek API key.
 - Secret `SANITY_WRITE_TOKEN`: a Sanity token with the **Editor** role (sanity.io/manage → project → API → Tokens).
+- Secret `PIXABAY_API_KEY` (optional): a free key from pixabay.com (log in, then see pixabay.com/api/docs). Each article then gets a landscape photo, downloaded into Sanity and credited at the end of the text as «Εικόνα: <author> στο Pixabay». Without a photo key, or when nothing fits, the article has no image and the site shows the logo.
+- Secret `PEXELS_API_KEY` (optional): a Pexels key, used when Pixabay has no key or finds nothing.
 - Variable `DEEPSEEK_MODEL` (optional): another DeepSeek model, default `deepseek-flash`.
 
 Change the sources or the number of articles in `scripts/tech-news/feeds.json`. A story is never written twice: each draft keeps its source in the read-only field «Πηγή (αυτόματο)».
