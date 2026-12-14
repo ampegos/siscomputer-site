@@ -75,7 +75,8 @@ export const offerType = defineType({
       name: "oldPrice",
       title: "Αρχική τιμή (€)",
       type: "number",
-      description: "Προαιρετικό. Αν τη συμπληρώσετε, φαίνεται διαγραμμένη μαζί με το ποσοστό έκπτωσης.",
+      description:
+        "Προαιρετικό. Η χαμηλότερη τιμή του προϊόντος τις τελευταίες 30 ημέρες, όπως ορίζει ο νόμος για τις εκπτώσεις. Φαίνεται διαγραμμένη, με το ποσοστό έκπτωσης και το «Κερδίζετε».",
       validation: (rule) =>
         rule.positive().custom((oldPrice, context) => {
           const price = (context.document as { price?: number } | undefined)?.price;
