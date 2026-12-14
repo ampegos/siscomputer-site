@@ -7,6 +7,7 @@ export const postKinds = [
   { title: "Υπηρεσίες", value: "ypiresies" },
   { title: "Ταχυδρομείο", value: "taxydromeio" },
   { title: "Τεχνολογία", value: "technologia" },
+  { title: "Συμβουλές", value: "symvoules" },
 ] as const;
 
 export type PostKind = (typeof postKinds)[number]["value"];
