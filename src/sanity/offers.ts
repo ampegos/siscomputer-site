@@ -12,7 +12,11 @@ export type Offer = {
   oldPrice: number | null;
   /** Whole-number discount, only when oldPrice is higher than price. */
   discountPercent: number | null;
+  /** Euros saved against oldPrice, only when oldPrice is higher than price. */
+  savings: number | null;
   validUntil: string | null;
+  /** The instant the offer ends (midnight in Athens after validUntil), as ISO. */
+  endsAt: string | null;
   note: string | null;
   imageUrl: string | null;
   imageAlt: string | null;
@@ -68,6 +72,47 @@ export function formatOfferDate(date: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** Minutes Athens is ahead of UTC at the given instant (120 in winter, 180 in summer). */
+function athensOffsetMinutes(instant: Date): number {
+  const name = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Athens",
+    timeZoneName: "shortOffset",
+  })
+    .formatToParts(instant)
+    .find((part) => part.type === "timeZoneName")?.value;
+  const match = name?.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+  if (!match) return 120;
+  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
+  return match[1] === "-" ? -minutes : minutes;
+}
+
+/** Midnight in Athens at the end of the given YYYY-MM-DD day, as an ISO instant. */
+function athensEndOfDay(date: string): string | null {
+  const [year, month, day] = date.split("-").map(Number);
+  if (!year || !month || !day) return null;
+  const midnightUtc = Date.UTC(year, month - 1, day + 1);
+  // Athens changes clocks at 03:00/04:00, so midnight always has one clear offset.
+  const offset = athensOffsetMinutes(new Date(midnightUtc - 3 * 3600_000));
+  return new Date(midnightUtc - offset * 60_000).toISOString();
+}
+
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * How long the offer still runs, as printed at build time. The site rebuilds
+ * nightly after midnight in Athens, so the day count is right for the day;
+ * a script turns the last 48 hours into a live clock.
+ */
+export function deadlineText(offer: Offer, today = athensToday()): string {
+  if (!offer.validUntil) return "Έως εξαντλήσεως αποθέματος";
+  const days = daysBetween(today, offer.validUntil);
+  if (days <= 0) return "Τελευταία μέρα σήμερα";
+  if (days === 1) return `Ισχύει έως αύριο, ${formatOfferDate(offer.validUntil)}`;
+  return `Απομένουν ${days + 1} ημέρες, έως ${formatOfferDate(offer.validUntil)}`;
+}
+
 /** Today's date in Athens as YYYY-MM-DD. */
 function athensToday(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -97,6 +142,8 @@ function parseOffer(value: unknown): Offer | null {
   const hasImage = Boolean(image?.asset?._ref);
 
   const slug = typeof record.slug === "string" && slugPattern.test(record.slug) ? record.slug : null;
+  const until = text(record.validUntil);
+  const validUntil = until && /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : null;
 
   return {
     id: String(record._id),
@@ -106,7 +153,9 @@ function parseOffer(value: unknown): Offer | null {
     price,
     oldPrice,
     discountPercent: discountPercent && discountPercent > 0 ? discountPercent : null,
-    validUntil: text(record.validUntil),
+    savings: oldPrice ? Math.round((oldPrice - price) * 100) / 100 : null,
+    validUntil,
+    endsAt: validUntil ? athensEndOfDay(validUntil) : null,
     note: text(record.note),
     imageUrl: hasImage
       ? urlForImage(image as Parameters<typeof urlForImage>[0]).width(1200).auto("format").url()

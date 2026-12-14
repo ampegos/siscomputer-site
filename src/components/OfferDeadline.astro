@@ -1,0 +1,83 @@
+---
+import { deadlineText, type Offer } from "../sanity/offers";
+
+interface Props {
+  offer: Offer;
+}
+
+const { offer } = Astro.props;
+// With no end date, a note such as «Έως εξαντλήσεως» already says how long it runs.
+const showDeadline = Boolean(offer.validUntil) || !offer.note;
+---
+
+{
+  showDeadline && (
+    <p class="offer-deadline" data-ends={offer.endsAt ?? undefined}>
+      <svg class="offer-deadline-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path d="M10 5.75V10l2.75 1.75" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </svg>
+      <span class="offer-deadline-text">
+        {offer.validUntil ? (
+          <time datetime={offer.validUntil}>{deadlineText(offer)}</time>
+        ) : (
+          deadlineText(offer)
+        )}
+      </span>
+    </p>
+  )
+}
+{offer.note && <p class="offer-note">{offer.note}</p>}
+
+<script>
+  // The last 48 hours of an offer become a live clock; past the end it says so.
+  const urgentWindow = 48 * 3600_000;
+  const pad = (value: number) => String(value).padStart(2, "0");
+
+  const deadlines = [...document.querySelectorAll<HTMLElement>(".offer-deadline[data-ends]")]
+    .map((element) => ({
+      element,
+      text: element.querySelector<HTMLElement>(".offer-deadline-text"),
+      ends: Date.parse(element.dataset.ends ?? ""),
+      spoken: "",
+    }))
+    .filter((item) => item.text && Number.isFinite(item.ends));
+
+  const render = () => {
+    const now = Date.now();
+    let running = false;
+    for (const item of deadlines) {
+      const left = item.ends - now;
+      if (left > urgentWindow) {
+        running ||= left < urgentWindow + 60_000;
+        continue;
+      }
+      if (left <= 0) {
+        item.element.classList.remove("is-urgent");
+        item.element.classList.add("is-over");
+        item.text!.textContent = "Η προσφορά έληξε";
+        continue;
+      }
+      running = true;
+      item.element.classList.add("is-urgent");
+      const hours = Math.floor(left / 3600_000);
+      const clock = `${pad(hours % 24)}:${pad(Math.floor(left / 60_000) % 60)}:${pad(Math.floor(left / 1000) % 60)}`;
+      const shown = hours >= 24 ? `Λήγει σε 1 ημέρα και ${clock}` : `Λήγει σε ${clock}`;
+      const spoken = hours >= 1 ? `Λήγει σε ${hours} ${hours === 1 ? "ώρα" : "ώρες"}` : "Λήγει σε λιγότερο από μία ώρα";
+      if (item.spoken !== spoken) {
+        // Screen readers get the hour, not a number that changes every second.
+        item.spoken = spoken;
+        item.text!.innerHTML = '<span class="sr-only"></span><span class="offer-deadline-clock" aria-hidden="true"></span>';
+        item.text!.firstElementChild!.textContent = spoken;
+      }
+      item.text!.lastElementChild!.textContent = shown;
+    }
+    return running;
+  };
+
+  if (render()) {
+    const timer = window.setInterval(() => {
+      if (!render()) window.clearInterval(timer);
+    }, 1000);
+  }
+</script>

@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import OfferList from "../../components/OfferList.astro";
 import OfferPrice from "../../components/OfferPrice.astro";
-import OfferTerms from "../../components/OfferTerms.astro";
+import OfferDeadline from "../../components/OfferDeadline.astro";
 import PortableText from "../../components/PortableText.astro";
 import PostCover from "../../components/PostCover.astro";
 import ShareButtons from "../../components/ShareButtons.astro";
@@ -42,6 +42,17 @@ const jsonLd = JSON.stringify({
     price: offer.price.toFixed(2),
     priceCurrency: "EUR",
     priceValidUntil: offer.validUntil ?? undefined,
+    priceSpecification: offer.oldPrice
+      ? [
+          { "@type": "UnitPriceSpecification", price: offer.price.toFixed(2), priceCurrency: "EUR" },
+          {
+            "@type": "UnitPriceSpecification",
+            priceType: "https://schema.org/StrikethroughPrice",
+            price: offer.oldPrice.toFixed(2),
+            priceCurrency: "EUR",
+          },
+        ]
+      : undefined,
     availability: "https://schema.org/InStoreOnly",
     seller: { "@type": "Organization", name: site.name, url: site.url },
   },
@@ -70,7 +81,7 @@ const jsonLd = JSON.stringify({
 
       <div class="offer-buy">
         <OfferPrice offer={offer} size="large" />
-        <OfferTerms offer={offer} />
+        <OfferDeadline offer={offer} />
         <div class="actions">
           <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
           <a class="btn btn-ghost" href="/epikoinonia/">Ώρες και διεύθυνση</a>

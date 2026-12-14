@@ -11,7 +11,7 @@ import { getActiveOffers } from "../sanity/offers";
 
 const latestPosts = (await getPostSummaries()).slice(0, 3);
 const offers = await getActiveOffers();
-const homeOffers = offers.slice(0, 3);
+const homeOffers = offers.slice(0, 4);
 const postOffice = services.find((service) => service.id === "taxydromeio");
 const indexOrder = ["episkeves", "ypologistes", "kinita", "epicheiriseis", "ektyposeis", "diktyosi"];
 const indexedServices = indexOrder
@@ -39,6 +39,20 @@ const indexedServices = indexOrder
       </div>
     </div>
   </section>
+
+  {
+    homeOffers.length > 0 && (
+      <section class="page-section home-offers" aria-labelledby="offers-heading">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="offers-heading">Προσφορές</h2>
+            <a href="/prosfores/">{offers.length > homeOffers.length ? `Όλες οι προσφορές (${offers.length})` : "Όλες οι προσφορές"}</a>
+          </div>
+          <OfferList offers={homeOffers} headingLevel="h3" layout="featured" />
+        </div>
+      </section>
+    )
+  }
 
   {
     postOffice && (
@@ -82,20 +96,6 @@ const indexedServices = indexOrder
       </ul>
     </div>
   </section>
-
-  {
-    homeOffers.length > 0 && (
-      <section class="page-section" aria-labelledby="offers-heading">
-        <div class="wrap">
-          <div class="section-title">
-            <h2 id="offers-heading">Προσφορές</h2>
-            <a href="/prosfores/">{offers.length > homeOffers.length ? `Όλες οι προσφορές (${offers.length})` : "Όλες οι προσφορές"}</a>
-          </div>
-          <OfferList offers={homeOffers} headingLevel="h3" />
-        </div>
-      </section>
-    )
-  }
 
   {
     latestPosts.length > 0 && (

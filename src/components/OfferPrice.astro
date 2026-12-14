@@ -9,28 +9,40 @@ interface Props {
 
 const { offer, size = "regular" } = Astro.props;
 const price = priceParts(offer.price);
+// Whole euros read cleaner on the stub: «Κερδίζετε 50 €», cents only when there are some.
+const formatSavings = (value: number) =>
+  Number.isInteger(value) ? `${new Intl.NumberFormat("el-GR").format(value)} €` : formatPrice(value);
 ---
 
 <p class:list={["offer-tag", size === "large" && "offer-tag-large"]}>
+  <span class="offer-tag-card">
+    {
+      offer.oldPrice && (
+        <span class="offer-tag-was">
+          <s>
+            <span class="sr-only">Αρχική τιμή </span>
+            {formatPrice(offer.oldPrice)}
+          </s>
+          {offer.discountPercent && (
+            <span class="offer-tag-cut">
+              <span class="sr-only">, έκπτωση </span>−{offer.discountPercent}%
+            </span>
+          )}
+        </span>
+      )
+    }
+    <span class="sr-only">Τιμή προσφοράς {formatPrice(offer.price)}</span>
+    <span class="offer-tag-price" aria-hidden="true">
+      <span class="offer-tag-whole">{price.whole}</span><span class="offer-tag-cents"
+        >{price.decimal}{price.cents}<span class="offer-tag-currency">€</span></span
+      >
+    </span>
+  </span>
   {
-    offer.oldPrice && (
-      <span class="offer-tag-was">
-        <s>
-          <span class="sr-only">Αρχική τιμή </span>
-          {formatPrice(offer.oldPrice)}
-        </s>
-        {offer.discountPercent && (
-          <span class="offer-tag-cut">
-            <span class="sr-only">, έκπτωση </span>−{offer.discountPercent}%
-          </span>
-        )}
+    offer.savings && (
+      <span class="offer-stub">
+        <span class="sr-only">. </span>Κερδίζετε {formatSavings(offer.savings)}
       </span>
     )
   }
-  <span class="sr-only">Τιμή προσφοράς {formatPrice(offer.price)}</span>
-  <span class="offer-tag-price" aria-hidden="true">
-    <span class="offer-tag-whole">{price.whole}</span><span class="offer-tag-cents"
-      >{price.decimal}{price.cents}<span class="offer-tag-currency">€</span></span
-    >
-  </span>
 </p>
