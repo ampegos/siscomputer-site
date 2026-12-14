@@ -76,20 +76,49 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   const title = doc.title?.trim();
   if (!title) return json({ error: "Συμπληρώστε πρώτα το «Προϊόν ή υπηρεσία»." }, 400);
 
-  const sourceText = doc.sourceUrl ? await readSourceText(doc.sourceUrl) : "";
+  // DeepSeek can take 10–60 seconds. Proxies and VPNs between the browser and
+  // Cloudflare may cut a silent connection and answer 502, so the reply is
+  // streamed: a space every few seconds keeps it alive, then the JSON result.
+  // JSON.parse ignores the leading spaces. Errors from here on are in the JSON.
+  const stream = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = stream.writable.getWriter();
+  const encoder = new TextEncoder();
+  const heartbeat = setInterval(() => void writer.write(encoder.encode(" ")).catch(() => undefined), 5_000);
 
-  let written: Written;
-  try {
-    written = await deepseek(env, title, doc.sourceUrl ?? "", sourceText);
-  } catch (error) {
-    return json({ error: `Το DeepSeek δεν απάντησε σωστά: ${(error as Error).message}` }, 502);
-  }
+  const finish = async (value: unknown) => {
+    clearInterval(heartbeat);
+    try {
+      await writer.write(encoder.encode(JSON.stringify(value)));
+      await writer.close();
+    } catch {
+      // The browser went away.
+    }
+  };
 
-  const summary = clip(written.summary?.trim() ?? "", 220);
-  const body = toPortableText(written);
-  if (!summary || body.length === 0) return json({ error: "Το DeepSeek δεν έγραψε περιγραφή." }, 502);
+  void (async () => {
+    try {
+      await writer.write(encoder.encode(" "));
+      const sourceText = doc.sourceUrl ? await readSourceText(doc.sourceUrl) : "";
+      const written = await deepseek(env, title, doc.sourceUrl ?? "", sourceText);
+      const summary = clip(written.summary?.trim() ?? "", 220);
+      const body = toPortableText(written);
+      if (!summary || body.length === 0) {
+        await finish({ error: "Το DeepSeek δεν έγραψε περιγραφή. Δοκιμάστε ξανά." });
+        return;
+      }
+      await finish({ summary, body, usedSource: Boolean(sourceText) });
+    } catch (error) {
+      await finish({ error: `Το DeepSeek δεν απάντησε σωστά: ${(error as Error).message}` });
+    }
+  })();
 
-  return json({ summary, body, usedSource: Boolean(sourceText) });
+  return new Response(stream.readable, {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Accel-Buffering": "no",
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -129,7 +158,7 @@ async function deepseek(env: Env, title: string, sourceUrl: string, sourceText: 
     }),
     signal: AbortSignal.timeout(90_000),
   });
-  if (!response.ok) throw new Error(`σφάλμα ${response.status}`);
+  if (!response.ok) throw new Error(`σφάλμα ${response.status} ${(await response.text()).slice(0, 200)}`);
   const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
   const content = data.choices?.[0]?.message?.content ?? "";
   try {
