@@ -1,0 +1,11 @@
+{
+  "articlesPerRun": 2,
+  "maxAgeDays": 7,
+  "feeds": [
+    { "name": "The Verge", "url": "https://www.theverge.com/rss/index.xml" },
+    { "name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/index" },
+    { "name": "TechCrunch", "url": "https://techcrunch.com/feed/" },
+    { "name": "Tom's Hardware", "url": "https://www.tomshardware.com/feeds/all" },
+    { "name": "Engadget", "url": "https://www.engadget.com/rss.xml" }
+  ]
+}

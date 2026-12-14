@@ -117,6 +117,14 @@ export const postType = defineType({
         }),
       ],
     }),
+    defineField({
+      name: "sourceUrl",
+      title: "Πηγή (αυτόματο)",
+      type: "url",
+      description: "Συμπληρώνεται από την αυτόματη συλλογή νέων, ώστε να μη γραφτεί το ίδιο νέο δύο φορές.",
+      readOnly: true,
+      hidden: ({ value }) => !value,
+    }),
   ],
   preview: {
     select: {
