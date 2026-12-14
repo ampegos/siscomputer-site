@@ -59,6 +59,7 @@ Unknown URLs use `dist/404.html`, which Cloudflare Pages serves as the 404 page.
 | --- | --- |
 | `/` | Home |
 | `/ypiresies/` | Services |
+| `/prosfores/` | Current offers, from Sanity at build time |
 | `/nea/` | News and announcements, from Sanity at build time |
 | `/epikoinonia/` | Contact |
 | `/studio` | Sanity Studio for writing posts. Not part of the public sitemap. |
@@ -70,7 +71,8 @@ Publishing a post in Studio stores the content in Sanity. The public HTML is reb
 - code is pushed to `main`
 - the workflow is started by hand
 - Sanity posts a `repository_dispatch` event of type `sanity-content-changed`
-- the scheduled check (`Check Sanity for published changes`, every few minutes) sees a new or changed published post and starts the deploy. It runs apart from the deploy, so it never cancels one.
+- every night after midnight Athens time, so expired offers disappear
+- the scheduled check (`Check Sanity for published changes`, every few minutes) sees a new or changed published post or offer and starts the deploy. It runs apart from the deploy, so it never cancels one.
 
 To wire the instant Sanity webhook (optional, faster than the schedule), create a GitHub PAT with `repo` scope and a Sanity token that can manage webhooks, then run:
 
@@ -79,7 +81,13 @@ SANITY_AUTH_TOKEN=... GITHUB_PAT=... npm run setup:sanity-webhook
 ```
 
 Webhook target: `https://api.github.com/repos/ampegos/siscomputer-site/dispatches`  
-Filter: `_type == "post"` · Dataset: `production` · Trigger: create, update, delete · Drafts off
+Filter: `_type in ["post", "offer"]` · Dataset: `production` · Trigger: create, update, delete · Drafts off
+
+## Offers
+
+In `/studio` → «Προσφορές», create a document with the product, photo, offer price, optional original price (shown struck through with the discount percent), «Εμφάνιση από» and optional «Ισχύει έως». Publish it, and the site rebuilds as for a post.
+
+Active offers (started, and not past their end date in Athens time) appear on `/prosfores/` and, up to 3, on the home page. «Σειρά» puts an offer first (smaller number first). An offer is hidden from the first day after «Ισχύει έως»: the deploy workflow also runs every night so this happens without an edit. With no end date it stays until it is unpublished or deleted.
 
 ## Weekly tech news drafts
 

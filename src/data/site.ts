@@ -162,6 +162,11 @@ export const pages = {
     description:
       "SIScomputer, Πλατεία Ελευθερίας 23, Σιδηρόκαστρο 623 00. Τηλέφωνο 23230 22560, info@siscomputer.gr. Δευτέρα, Τρίτη, Παρασκευή 09:00–21:00.",
   },
+  offers: {
+    title: "Προσφορές | SIScomputer",
+    description:
+      "Τρέχουσες προσφορές του SIScomputer στο Σιδηρόκαστρο: υπολογιστές, laptop, κινητά, αξεσουάρ και υπηρεσίες.",
+  },
   news: {
     title: "Νέα και ανακοινώσεις | SIScomputer",
     description: "Νέα και ανακοινώσεις από το SIScomputer στο Σιδηρόκαστρο.",
@@ -175,6 +180,7 @@ export const pages = {
 export const nav = [
   { href: "/", label: "Αρχική" },
   { href: "/ypiresies/", label: "Υπηρεσίες" },
+  { href: "/prosfores/", label: "Προσφορές" },
   { href: "/nea/", label: "Νέα" },
   { href: "/epikoinonia/", label: "Επικοινωνία" },
 ] as const;

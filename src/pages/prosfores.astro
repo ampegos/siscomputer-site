@@ -1,0 +1,38 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import OfferList from "../components/OfferList.astro";
+import { pages, phoneHref, site } from "../data/site";
+import { getActiveOffers } from "../sanity/offers";
+
+const offers = await getActiveOffers();
+---
+
+<BaseLayout title={pages.offers.title} description={pages.offers.description} path="/prosfores/">
+  <header class="page-hero">
+    <div class="wrap">
+      <h1>Προσφορές</h1>
+      <p class="lede">Τρέχουσες προσφορές του καταστήματος στην Πλατεία Ελευθερίας, στο Σιδηρόκαστρο.</p>
+    </div>
+  </header>
+
+  <div class="wrap">
+    {
+      offers.length > 0 ? (
+        <OfferList offers={offers} />
+      ) : (
+        <p class="offer-empty">
+          Αυτή τη στιγμή δεν υπάρχουν προσφορές εδώ. Ρωτήστε μας στο κατάστημα ή τηλεφωνικά, ή δείτε τα{" "}
+          <a href="/nea/">νέα του καταστήματος</a>.
+        </p>
+      )
+    }
+
+    <div class="page-cta">
+      <p>Για διαθεσιμότητα και κράτηση, καλέστε ή περάστε από το κατάστημα.</p>
+      <div class="actions">
+        <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+        <a class="btn btn-ghost" href="/epikoinonia/">Επικοινωνία</a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
