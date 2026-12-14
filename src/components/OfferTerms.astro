@@ -1,0 +1,22 @@
+---
+import { formatOfferDate, type Offer } from "../sanity/offers";
+
+interface Props {
+  offer: Offer;
+}
+
+const { offer } = Astro.props;
+---
+
+{
+  (offer.validUntil || offer.note) && (
+    <p class="offer-terms">
+      {offer.validUntil && (
+        <span>
+          Ισχύει έως <time datetime={offer.validUntil}>{formatOfferDate(offer.validUntil)}</time>
+        </span>
+      )}
+      {offer.note && <span>{offer.note}</span>}
+    </p>
+  )
+}

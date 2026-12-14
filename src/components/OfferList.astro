@@ -1,41 +1,65 @@
 ---
 import PostCover from "./PostCover.astro";
 import OfferPrice from "./OfferPrice.astro";
+import OfferTerms from "./OfferTerms.astro";
+import { phoneHref, site } from "../data/site";
 import type { Offer } from "../sanity/offers";
 
 interface Props {
   offers: Offer[];
   /** Heading level of each offer title, to fit the page outline. */
   headingLevel?: "h2" | "h3";
+  /**
+   * rows: one offer per line, with a call button (the offers page).
+   * auto: a single offer takes the full width as a row; two or more sit side by side.
+   */
+  layout?: "auto" | "rows";
 }
 
-const { offers, headingLevel = "h2" } = Astro.props;
+const { offers, headingLevel = "h2", layout = "auto" } = Astro.props;
 const Heading = headingLevel;
+const rows = layout === "rows" || offers.length === 1;
 ---
 
-<ul class="offer-list">
+<ul class="offer-list" data-layout={rows ? "rows" : "grid"} data-count={Math.min(offers.length, 3)}>
   {
-    offers.map((offer) => {
-      const Wrapper = offer.slug ? "a" : "div";
-      return (
-        <li class="offer-card">
-          <Wrapper class="offer-card-inner" href={offer.slug ? `/prosfores/${offer.slug}/` : undefined}>
-            <div class="offer-media">
-              <PostCover src={offer.imageUrl} alt={offer.imageAlt ?? ""} />
-              {offer.discountPercent && (
-                <span class="offer-badge">
-                  <span class="sr-only">Έκπτωση </span>−{offer.discountPercent}%
-                </span>
-              )}
-            </div>
-            <div class="offer-copy">
-              <Heading class="offer-title">{offer.title}</Heading>
-              {offer.description && <p class="offer-description">{offer.description}</p>}
-              <OfferPrice offer={offer} />
-            </div>
-          </Wrapper>
-        </li>
-      );
-    })
+    offers.map((offer) => (
+      <li class="offer">
+        <div class="offer-shelf">
+          {offer.imageUrl ? (
+            <img
+              class="offer-photo"
+              src={offer.imageUrl}
+              alt={offer.imageAlt ?? ""}
+              width="1200"
+              height="900"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <PostCover src={null} alt="" />
+          )}
+        </div>
+        <div class="offer-copy">
+          <Heading class="offer-title">
+            {offer.slug ? (
+              <a class="offer-link" href={`/prosfores/${offer.slug}/`}>
+                {offer.title}
+              </a>
+            ) : (
+              offer.title
+            )}
+          </Heading>
+          {offer.description && <p class="offer-description">{offer.description}</p>}
+          <OfferTerms offer={offer} />
+          {rows && (
+            <a class="offer-call" data-call-cta href={phoneHref}>
+              Κράτηση στο {site.phoneDisplay}
+            </a>
+          )}
+        </div>
+        <OfferPrice offer={offer} />
+      </li>
+    ))
   }
 </ul>

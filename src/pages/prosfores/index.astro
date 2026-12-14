@@ -11,14 +11,17 @@ const offers = await getActiveOffers();
   <header class="page-hero">
     <div class="wrap">
       <h1>Προσφορές</h1>
-      <p class="lede">Τρέχουσες προσφορές του καταστήματος στην Πλατεία Ελευθερίας, στο Σιδηρόκαστρο.</p>
+      <p class="lede">
+        Οι τιμές ισχύουν στο κατάστημα, στην {site.street}, στο Σιδηρόκαστρο. Κλείστε το προϊόν που θέλετε
+        με ένα τηλεφώνημα και παραλάβετέ το από το κατάστημα.
+      </p>
     </div>
   </header>
 
   <div class="wrap">
     {
       offers.length > 0 ? (
-        <OfferList offers={offers} />
+        <OfferList offers={offers} layout="rows" />
       ) : (
         <p class="offer-empty">
           Αυτή τη στιγμή δεν υπάρχουν προσφορές εδώ. Ρωτήστε μας στο κατάστημα ή τηλεφωνικά, ή δείτε τα{" "}
@@ -27,12 +30,23 @@ const offers = await getActiveOffers();
       )
     }
 
-    <div class="page-cta">
-      <p>Για διαθεσιμότητα και κράτηση, καλέστε ή περάστε από το κατάστημα.</p>
-      <div class="actions">
-        <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
-        <a class="btn btn-ghost" href="/epikoinonia/">Επικοινωνία</a>
-      </div>
-    </div>
+    {
+      offers.length > 0 ? (
+        <div class="page-cta">
+          <p>Για άλλα προϊόντα και για διαθεσιμότητα, ρωτήστε μας στο κατάστημα.</p>
+          <div class="actions">
+            <a class="btn btn-ghost" href="/epikoinonia/">Ώρες και διεύθυνση</a>
+          </div>
+        </div>
+      ) : (
+        <div class="page-cta">
+          <p>Για διαθεσιμότητα και κράτηση, καλέστε ή περάστε από το κατάστημα.</p>
+          <div class="actions">
+            <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+            <a class="btn btn-ghost" href="/epikoinonia/">Ώρες και διεύθυνση</a>
+          </div>
+        </div>
+      )
+    }
   </div>
 </BaseLayout>

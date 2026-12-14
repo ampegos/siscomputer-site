@@ -1539,126 +1539,298 @@ main {
   margin-top: 1rem;
 }
 
-/* Offers */
+/* Offers: each product sits on a white shelf with a hanging price tag. */
 .offer-list {
   display: grid;
-  gap: 0.85rem;
-  margin: 1.5rem 0 0;
+  gap: 2.75rem 1.75rem;
+  margin: 1.75rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.offer-card {
-  display: flex;
-  flex-direction: column;
+.offer {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "shelf"
+    "tag"
+    "copy";
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.offer-shelf {
+  grid-area: shelf;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
+  padding: clamp(0.75rem, 4%, 1.5rem);
   background: var(--raised);
   border: 1px solid var(--line);
   border-radius: 0.6rem;
 }
 
-.offer-card-inner {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+.offer-shelf:has(.post-placeholder) {
+  padding: 0;
+}
+
+.offer-shelf .post-placeholder {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.offer-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.offer-copy {
+  grid-area: copy;
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  padding-top: 0.6rem;
+}
+
+.offer-title {
+  font-size: 1.2rem;
+  font-weight: 720;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.offer-link {
   color: var(--ink);
   text-decoration: none;
 }
 
-a.offer-card-inner:hover .offer-title {
-  color: var(--accent);
+/* The whole offer opens its page; the call button stays clickable above it. */
+.offer-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
 }
 
-.offer-card:has(a.offer-card-inner:hover) {
+.offer-link:focus-visible {
+  outline: none;
+}
+
+.offer:has(.offer-link:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: 0.6rem;
+}
+
+.offer:has(.offer-link:hover) .offer-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.offer:has(.offer-link:hover) .offer-shelf {
   border-color: var(--ink);
 }
 
-.offer-media,
-.offer-hero-figure {
-  position: relative;
-}
-
-.offer-hero-figure .offer-badge {
-  top: 1rem;
-  left: 1rem;
-  font-size: 1.1rem;
-}
-
-.offer-buy {
-  display: grid;
-  gap: 0.9rem;
-  padding: 1.1rem 1.25rem;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 0.8rem;
-}
-
-.offer-buy .offer-prices {
-  padding-top: 0;
-}
-
-.offer-buy .offer-price {
-  font-size: 2rem;
-}
-
-.offer-badge {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 750;
-  font-size: 0.95rem;
-  line-height: 1.2;
-}
-
-.offer-copy {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 1.05rem 1.2rem 1.2rem;
-}
-
-.offer-title {
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
 .offer-description {
+  max-width: 60ch;
   color: var(--muted);
-}
-
-.offer-prices {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.7rem;
-  margin-top: auto;
-  padding-top: 0.35rem;
-}
-
-.offer-price {
-  color: var(--accent);
-  font-size: 1.6rem;
-  font-weight: 780;
-  line-height: 1.1;
-}
-
-.offer-old-price {
-  color: var(--muted);
-  font-size: 1.05rem;
 }
 
 .offer-terms {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 0.9rem;
+  gap: 0.2rem 1rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.925rem;
+}
+
+.offer-terms time {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.offer-call {
+  position: relative;
+  z-index: 3;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.6rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.offer-call:hover {
+  background: #000;
+  color: #fff;
+  text-decoration: none;
+}
+
+.offer-call:focus-visible {
+  outline-color: var(--brand);
+}
+
+/* The price tag: notched left end with a punched hole, price printed like a shelf label. */
+.offer-tag {
+  --notch: 1.05rem;
+  --hole: 0.3rem;
+  grid-area: tag;
+  justify-self: end;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  min-width: 9.75rem;
+  margin: -2.6rem 0.85rem 0 0;
+  padding: 0.6rem 0.95rem 0.6rem calc(var(--notch) + 1rem);
+  background: var(--brand);
+  color: var(--ink);
+  border-radius: 0 0.45rem 0.45rem 0;
+  clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, var(--notch) 100%, 0 50%);
+  -webkit-mask: radial-gradient(circle at calc(var(--notch) + 0.15rem) 50%, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+  mask: radial-gradient(circle at calc(var(--notch) + 0.15rem) 50%, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
+  transform: rotate(-2.5deg);
+  transform-origin: 0 50%;
+}
+
+.offer-tag-was {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.offer-tag-was s {
+  text-decoration-thickness: 2px;
+}
+
+.offer-tag-cut {
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--ink);
+  color: var(--brand);
+  font-weight: 800;
+}
+
+.offer-tag-price {
+  display: flex;
+  align-items: flex-start;
+  font-weight: 850;
+  font-variation-settings: "VOLM" 100;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+}
+
+.offer-tag-whole {
+  font-size: 2.75rem;
+}
+
+.offer-tag-cents {
+  display: flex;
+  align-items: baseline;
+  gap: 0.12em;
+  padding-top: 0.2em;
+  font-size: 1.15rem;
+  letter-spacing: 0;
+}
+
+.offer-tag-currency {
+  font-size: 0.85em;
+}
+
+.offer-tag-large {
+  --notch: 1.3rem;
+  --hole: 0.38rem;
+  min-width: 13rem;
+  margin: 0;
+  padding: 0.85rem 1.3rem 0.85rem calc(var(--notch) + 1.3rem);
+  transform: rotate(-1.5deg);
+}
+
+.offer-tag-large .offer-tag-whole {
+  font-size: clamp(3.25rem, 8vw, 4.5rem);
+}
+
+.offer-tag-large .offer-tag-cents {
+  font-size: 1.6rem;
+}
+
+.offer-tag-large .offer-tag-was {
+  font-size: 1rem;
+}
+
+/* Rows: the offers page, and a single offer on the homepage. */
+.offer-list[data-layout="rows"] {
+  gap: 0;
+}
+
+.offer-list[data-layout="rows"] .offer {
+  padding-block: 1.75rem;
+}
+
+.offer-list[data-layout="rows"] .offer + .offer {
+  border-top: 1px solid var(--line);
+}
+
+.offer-list[data-layout="rows"] .offer:has(.offer-link:focus-visible) {
+  outline-offset: 0;
+}
+
+@media (min-width: 600px) {
+  .offer-list[data-layout="grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 760px) {
+  .offer-list[data-layout="rows"] .offer {
+    grid-template-areas: "shelf copy tag";
+    grid-template-columns: minmax(13rem, 21rem) minmax(0, 1fr) auto;
+    column-gap: clamp(1.5rem, 3vw, 2.75rem);
+    align-items: start;
+  }
+
+  .offer-list[data-layout="rows"] .offer-copy {
+    padding-top: 0.35rem;
+  }
+
+  .offer-list[data-layout="rows"] .offer-title {
+    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+    letter-spacing: -0.02em;
+  }
+
+  .offer-list[data-layout="rows"] .offer-tag {
+    min-width: 11.5rem;
+    margin: 0.75rem 0.25rem 0 0;
+  }
+
+  .offer-list[data-layout="rows"] .offer-tag-whole {
+    font-size: 3.4rem;
+  }
+
+  .offer-list[data-layout="rows"] .offer-tag-cents {
+    font-size: 1.35rem;
+  }
+}
+
+@media (min-width: 960px) {
+  .offer-list[data-layout="grid"][data-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .offer-empty {
@@ -1667,16 +1839,21 @@ a.offer-card-inner:hover .offer-title {
   color: var(--muted);
 }
 
-@media (min-width: 560px) {
-  .offer-list {
-    grid-template-columns: repeat(2, 1fr);
-  }
+/* An offer's own page */
+.offer-buy {
+  display: grid;
+  justify-items: start;
+  gap: 1.25rem;
 }
 
-@media (min-width: 900px) {
-  .offer-list {
-    grid-template-columns: repeat(3, 1fr);
-  }
+.offer-buy .offer-tag {
+  grid-area: auto;
+  justify-self: start;
+}
+
+.offer-buy .actions {
+  justify-self: stretch;
+  margin-top: 0.25rem;
 }
 
 /* Contact page */

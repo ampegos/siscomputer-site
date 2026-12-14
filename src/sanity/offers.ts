@@ -46,6 +46,19 @@ export function formatPrice(value: number): string {
   return euro.format(value);
 }
 
+/** A price split the way a shop label prints it: whole euros large, cents small. */
+export function priceParts(value: number): { whole: string; decimal: string; cents: string } {
+  const parts = euro.formatToParts(value);
+  return {
+    whole: parts
+      .filter((part) => part.type === "integer" || part.type === "group")
+      .map((part) => part.value)
+      .join(""),
+    decimal: parts.find((part) => part.type === "decimal")?.value ?? ",",
+    cents: parts.find((part) => part.type === "fraction")?.value ?? "00",
+  };
+}
+
 export function formatOfferDate(date: string): string {
   return new Intl.DateTimeFormat("el-GR", {
     day: "numeric",

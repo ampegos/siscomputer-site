@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import OfferList from "../../components/OfferList.astro";
 import OfferPrice from "../../components/OfferPrice.astro";
+import OfferTerms from "../../components/OfferTerms.astro";
 import PortableText from "../../components/PortableText.astro";
 import PostCover from "../../components/PostCover.astro";
 import ShareButtons from "../../components/ShareButtons.astro";
@@ -63,19 +64,13 @@ const jsonLd = JSON.stringify({
         {offer.description && <p class="lede">{offer.description}</p>}
       </header>
 
-      <figure class="post-hero-figure offer-hero-figure">
+      <figure class="post-hero-figure">
         <PostCover src={offer.imageUrl} alt={offer.imageAlt ?? ""} variant="hero" />
-        {
-          offer.discountPercent && (
-            <span class="offer-badge">
-              <span class="sr-only">Έκπτωση </span>−{offer.discountPercent}%
-            </span>
-          )
-        }
       </figure>
 
       <div class="offer-buy">
-        <OfferPrice offer={offer} />
+        <OfferPrice offer={offer} size="large" />
+        <OfferTerms offer={offer} />
         <div class="actions">
           <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
           <a class="btn btn-ghost" href="/epikoinonia/">Ώρες και διεύθυνση</a>
