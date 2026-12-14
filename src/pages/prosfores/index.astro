@@ -1,8 +1,8 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import OfferList from "../components/OfferList.astro";
-import { pages, phoneHref, site } from "../data/site";
-import { getActiveOffers } from "../sanity/offers";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import OfferList from "../../components/OfferList.astro";
+import { pages, phoneHref, site } from "../../data/site";
+import { getActiveOffers } from "../../sanity/offers";
 
 const offers = await getActiveOffers();
 ---

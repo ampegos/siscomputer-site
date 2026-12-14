@@ -1,9 +1,12 @@
+import type { PortableTextBlock } from "@portabletext/types";
 import { sanityClient } from "sanity:client";
 import { urlForImage } from "./lib/url-for-image";
 
 export type Offer = {
   id: string;
   title: string;
+  /** Null for an offer saved before slugs existed: it has no page of its own. */
+  slug: string | null;
   description: string | null;
   price: number;
   oldPrice: number | null;
@@ -13,7 +16,11 @@ export type Offer = {
   note: string | null;
   imageUrl: string | null;
   imageAlt: string | null;
+  /** Full description for the offer's page. */
+  body: PortableTextBlock[];
 };
+
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Offers that have started and have not ended. validUntil is a plain date and
@@ -23,7 +30,9 @@ const activeOffersQuery = `*[_type == "offer" && defined(price) && validFrom <= 
   | order(coalesce(order, 9999) asc, validFrom desc) {
   _id,
   title,
+  "slug": slug.current,
   description,
+  body,
   price,
   oldPrice,
   validUntil,
@@ -74,9 +83,12 @@ function parseOffer(value: unknown): Offer | null {
   const image = record.image as { alt?: unknown; asset?: { _ref?: string } } | null | undefined;
   const hasImage = Boolean(image?.asset?._ref);
 
+  const slug = typeof record.slug === "string" && slugPattern.test(record.slug) ? record.slug : null;
+
   return {
     id: String(record._id),
     title,
+    slug,
     description: text(record.description),
     price,
     oldPrice,
@@ -84,14 +96,22 @@ function parseOffer(value: unknown): Offer | null {
     validUntil: text(record.validUntil),
     note: text(record.note),
     imageUrl: hasImage
-      ? urlForImage(image as Parameters<typeof urlForImage>[0]).width(960).auto("format").url()
+      ? urlForImage(image as Parameters<typeof urlForImage>[0]).width(1200).auto("format").url()
       : null,
     imageAlt: hasImage ? text(image?.alt) : null,
+    body: Array.isArray(record.body) ? (record.body as PortableTextBlock[]) : [],
   };
 }
 
 export async function getActiveOffers(): Promise<Offer[]> {
   const raw = await sanityClient.fetch<unknown>(activeOffersQuery, { today: athensToday() });
   if (!Array.isArray(raw)) throw new Error("Sanity offers query did not return a list.");
-  return raw.map(parseOffer).filter((offer): offer is Offer => offer !== null);
+  const offers = raw.map(parseOffer).filter((offer): offer is Offer => offer !== null);
+  const slugs = new Set<string>();
+  for (const offer of offers) {
+    if (!offer.slug) continue;
+    if (slugs.has(offer.slug)) throw new Error(`Duplicate offer slug: ${offer.slug}`);
+    slugs.add(offer.slug);
+  }
+  return offers;
 }

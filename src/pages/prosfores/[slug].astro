@@ -1,0 +1,104 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import OfferList from "../../components/OfferList.astro";
+import OfferPrice from "../../components/OfferPrice.astro";
+import PortableText from "../../components/PortableText.astro";
+import PostCover from "../../components/PostCover.astro";
+import ShareButtons from "../../components/ShareButtons.astro";
+import { canonicalUrl, phoneHref, site } from "../../data/site";
+import { getActiveOffers, type Offer } from "../../sanity/offers";
+
+export async function getStaticPaths() {
+  const offers = await getActiveOffers();
+  return offers
+    .filter((offer) => offer.slug)
+    .map((offer) => ({
+      params: { slug: offer.slug },
+      props: { offer, others: offers.filter((item) => item.id !== offer.id).slice(0, 3) },
+    }));
+}
+
+interface Props {
+  offer: Offer;
+  others: Offer[];
+}
+
+const { offer, others } = Astro.props;
+const path = `/prosfores/${offer.slug}/`;
+const url = canonicalUrl(path);
+const description =
+  offer.description ?? `${offer.title} σε προσφορά στο SIScomputer, ${site.street}, ${site.locality}.`;
+
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: offer.title,
+  description,
+  image: offer.imageUrl ?? undefined,
+  offers: {
+    "@type": "Offer",
+    url,
+    price: offer.price.toFixed(2),
+    priceCurrency: "EUR",
+    priceValidUntil: offer.validUntil ?? undefined,
+    availability: "https://schema.org/InStoreOnly",
+    seller: { "@type": "Organization", name: site.name, url: site.url },
+  },
+}).replace(/</g, "\\u003c");
+---
+
+<BaseLayout
+  title={`${offer.title}: προσφορά | SIScomputer`}
+  description={description}
+  path={path}
+  image={offer.imageUrl ?? undefined}
+  imageAlt={offer.imageAlt ?? offer.title}
+  extraJsonLd={jsonLd}
+>
+  <article class="page-hero post-article">
+    <div class="wrap post-layout">
+      <header>
+        <p class="post-kicker"><a href="/prosfores/">Προσφορές</a></p>
+        <h1>{offer.title}</h1>
+        {offer.description && <p class="lede">{offer.description}</p>}
+      </header>
+
+      <figure class="post-hero-figure offer-hero-figure">
+        <PostCover src={offer.imageUrl} alt={offer.imageAlt ?? ""} variant="hero" />
+        {
+          offer.discountPercent && (
+            <span class="offer-badge">
+              <span class="sr-only">Έκπτωση </span>−{offer.discountPercent}%
+            </span>
+          )
+        }
+      </figure>
+
+      <div class="offer-buy">
+        <OfferPrice offer={offer} />
+        <div class="actions">
+          <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+          <a class="btn btn-ghost" href="/epikoinonia/">Ώρες και διεύθυνση</a>
+        </div>
+      </div>
+
+      {offer.body.length > 0 && <PortableText value={offer.body} />}
+
+      <ShareButtons url={url} title={offer.title} />
+    </div>
+  </article>
+
+  {
+    others.length > 0 && (
+      <section class="page-section" aria-labelledby="other-offers-heading">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="other-offers-heading">Άλλες προσφορές</h2>
+            <a href="/prosfores/">Όλες οι προσφορές</a>
+          </div>
+          <OfferList offers={others} headingLevel="h3" />
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>

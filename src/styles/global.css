@@ -1557,8 +1557,48 @@ main {
   border-radius: 0.6rem;
 }
 
-.offer-media {
+.offer-card-inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.offer-card-inner:hover .offer-title {
+  color: var(--accent);
+}
+
+.offer-card:has(a.offer-card-inner:hover) {
+  border-color: var(--ink);
+}
+
+.offer-media,
+.offer-hero-figure {
   position: relative;
+}
+
+.offer-hero-figure .offer-badge {
+  top: 1rem;
+  left: 1rem;
+  font-size: 1.1rem;
+}
+
+.offer-buy {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+}
+
+.offer-buy .offer-prices {
+  padding-top: 0;
+}
+
+.offer-buy .offer-price {
+  font-size: 2rem;
 }
 
 .offer-badge {

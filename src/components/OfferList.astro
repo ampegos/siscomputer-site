@@ -1,6 +1,7 @@
 ---
 import PostCover from "./PostCover.astro";
-import { formatOfferDate, formatPrice, type Offer } from "../sanity/offers";
+import OfferPrice from "./OfferPrice.astro";
+import type { Offer } from "../sanity/offers";
 
 interface Props {
   offers: Offer[];
@@ -14,43 +15,27 @@ const Heading = headingLevel;
 
 <ul class="offer-list">
   {
-    offers.map((offer) => (
-      <li class="offer-card">
-        <div class="offer-media">
-          <PostCover src={offer.imageUrl} alt={offer.imageAlt ?? ""} />
-          {offer.discountPercent && (
-            <span class="offer-badge">
-              <span class="sr-only">Έκπτωση </span>−{offer.discountPercent}%
-            </span>
-          )}
-        </div>
-        <div class="offer-copy">
-          <Heading class="offer-title">{offer.title}</Heading>
-          {offer.description && <p class="offer-description">{offer.description}</p>}
-          <p class="offer-prices">
-            {offer.oldPrice && (
-              <s class="offer-old-price">
-                <span class="sr-only">Αρχική τιμή </span>
-                {formatPrice(offer.oldPrice)}
-              </s>
-            )}
-            <strong class="offer-price">
-              <span class="sr-only">Τιμή προσφοράς </span>
-              {formatPrice(offer.price)}
-            </strong>
-          </p>
-          {(offer.validUntil || offer.note) && (
-            <p class="offer-terms">
-              {offer.validUntil && (
-                <span>
-                  Ισχύει έως <time datetime={offer.validUntil}>{formatOfferDate(offer.validUntil)}</time>
+    offers.map((offer) => {
+      const Wrapper = offer.slug ? "a" : "div";
+      return (
+        <li class="offer-card">
+          <Wrapper class="offer-card-inner" href={offer.slug ? `/prosfores/${offer.slug}/` : undefined}>
+            <div class="offer-media">
+              <PostCover src={offer.imageUrl} alt={offer.imageAlt ?? ""} />
+              {offer.discountPercent && (
+                <span class="offer-badge">
+                  <span class="sr-only">Έκπτωση </span>−{offer.discountPercent}%
                 </span>
               )}
-              {offer.note && <span>{offer.note}</span>}
-            </p>
-          )}
-        </div>
-      </li>
-    ))
+            </div>
+            <div class="offer-copy">
+              <Heading class="offer-title">{offer.title}</Heading>
+              {offer.description && <p class="offer-description">{offer.description}</p>}
+              <OfferPrice offer={offer} />
+            </div>
+          </Wrapper>
+        </li>
+      );
+    })
   }
 </ul>

@@ -1,0 +1,36 @@
+---
+import { formatOfferDate, formatPrice, type Offer } from "../sanity/offers";
+
+interface Props {
+  offer: Offer;
+}
+
+const { offer } = Astro.props;
+---
+
+<p class="offer-prices">
+  {
+    offer.oldPrice && (
+      <s class="offer-old-price">
+        <span class="sr-only">Αρχική τιμή </span>
+        {formatPrice(offer.oldPrice)}
+      </s>
+    )
+  }
+  <strong class="offer-price">
+    <span class="sr-only">Τιμή προσφοράς </span>
+    {formatPrice(offer.price)}
+  </strong>
+</p>
+{
+  (offer.validUntil || offer.note) && (
+    <p class="offer-terms">
+      {offer.validUntil && (
+        <span>
+          Ισχύει έως <time datetime={offer.validUntil}>{formatOfferDate(offer.validUntil)}</time>
+        </span>
+      )}
+      {offer.note && <span>{offer.note}</span>}
+    </p>
+  )
+}

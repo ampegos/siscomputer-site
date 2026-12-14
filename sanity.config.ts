@@ -1,5 +1,6 @@
 import { defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
+import { aiDescriptionAction } from "./src/sanity/actions/aiDescription";
 import { dataset, projectId } from "./src/sanity/api";
 import { offerType } from "./src/sanity/schemaTypes/offer";
 import { postType } from "./src/sanity/schemaTypes/post";
@@ -22,5 +23,9 @@ export default defineConfig({
   ],
   schema: {
     types: [postType, offerType],
+  },
+  document: {
+    actions: (previous, context) =>
+      context.schemaType === "offer" ? [...previous, aiDescriptionAction] : previous,
   },
 });
