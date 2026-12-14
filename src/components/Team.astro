@@ -8,29 +8,25 @@ interface Props {
 const { heading = "Η ομάδα" } = Astro.props;
 ---
 
-<section class="section" aria-labelledby="team-heading">
+<section class="page-section" aria-labelledby="team-heading">
   <div class="wrap">
-    <div class="section-head">
+    <div class="section-title">
       <h2 id="team-heading">{heading}</h2>
     </div>
-    <ul class="team-grid">
+    <ul class="team-line">
       {
         team.map((member) => (
-          <li class="team-card">
-            {member.photo ? (
-              <img class="team-photo" src={member.photo} width="160" height="160" alt="" loading="lazy" />
-            ) : (
-              <span class="team-initials" aria-hidden="true">
-                {member.initials}
-              </span>
-            )}
-            <div class="team-copy">
-              <h3 class="team-name">{member.name}</h3>
-              <p class="team-blurb">{member.blurb}</p>
-              <a class="team-phone" href={`tel:${member.phoneTel}`}>
-                {member.phoneDisplay}
-              </a>
-            </div>
+          <li>
+            <span class="team-line-name">
+              {member.photo && (
+                <img class="team-line-photo" src={member.photo} width="80" height="80" alt="" loading="lazy" />
+              )}
+              {member.name}
+            </span>
+            <span class="team-line-role">{member.blurb}</span>
+            <a class="team-line-phone" href={`tel:${member.phoneTel}`}>
+              {member.phoneDisplay}
+            </a>
           </li>
         ))
       }

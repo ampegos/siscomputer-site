@@ -1,115 +1,122 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Hours from "../components/Hours.astro";
+import DoorSign from "../components/DoorSign.astro";
 import Team from "../components/Team.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
-import { emailHref, mapsUrl, pages, phoneHref, services, site } from "../data/site";
 import PostList from "../components/PostList.astro";
+import { mapsEmbedUrl, mapsUrl, pages, phoneHref, services, site } from "../data/site";
 import { getPostSummaries } from "../sanity/posts";
 
 const latestPosts = (await getPostSummaries()).slice(0, 3);
-const featuredOrder = ["taxydromeio", "episkeves"] as const;
-const featuredServices = featuredOrder
+const postOffice = services.find((service) => service.id === "taxydromeio");
+const indexOrder = ["episkeves", "ypologistes", "kinita", "epicheiriseis", "ektyposeis", "diktyosi"];
+const indexedServices = indexOrder
   .map((id) => services.find((service) => service.id === id))
-  .filter((service): service is (typeof services)[number] => Boolean(service?.highlight));
-const listedServices = services.filter((service) => !service.highlight);
+  .filter((service): service is (typeof services)[number] => Boolean(service));
 ---
 
 <BaseLayout title={pages.home.title} description={pages.home.description} path="/">
-  <section class="page-hero hero">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow">{site.locality}</p>
-        <h1>Υπολογιστές, κινητά και επισκευές στο Σιδηρόκαστρο.</h1>
-        <p class="lede">
-          Υπολογιστές και laptop, κινητά και αξεσουάρ, επισκευές, πληροφορική για επιχειρήσεις,
-          εκτυπώσεις, δικτύωση και το ταχυδρομείο του Σιδηροκάστρου μέσα στο κατάστημα.
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="wrap home-hero-grid">
+      <div class="home-hero-copy">
+        <h1 id="home-title">Υπολογιστές, κινητά, επισκευές και το ταχυδρομείο, στην Πλατεία Ελευθερίας.</h1>
+        <p class="home-lede">
+          Laptop και αξεσουάρ, service για υπολογιστές και κινητά, εκτυπώσεις, δικτύωση και
+          πληροφορική για επιχειρήσεις, στο κέντρο του Σιδηροκάστρου.
         </p>
-        <div class="actions">
-          <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
-          <a class="btn btn-ghost" href="/ypiresies/">Υπηρεσίες</a>
-        </div>
       </div>
-      <div class="hero-stage">
-        <article class="float-card">
-          <p class="eyebrow">Κατάστημα</p>
-          <p class="float-place">
-            {site.street}<br />
-            {site.locality} {site.postalCode}
-          </p>
-          <a class="big-phone" href={phoneHref}>{site.phoneDisplay}</a>
-          <div class="stack">
-            <a href={emailHref}>{site.email}</a>
-            <a class="btn btn-primary" href={mapsUrl} rel="noopener noreferrer" target="_blank">
-              Οδηγίες στον χάρτη
-              <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
-            </a>
-          </div>
-        </article>
-        <article class="float-card float-card-hours">
-          <Hours heading="Ωράριο" />
-        </article>
+      <DoorSign />
+      <div class="actions home-actions">
+        <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+        <a class="btn btn-ghost" href={mapsUrl} rel="noopener noreferrer" target="_blank">
+          Οδηγίες στον χάρτη
+          <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+        </a>
       </div>
     </div>
   </section>
-
-  <section class="section" aria-labelledby="services-heading">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="services-heading">Υπηρεσίες</h2>
-        <a href="/ypiresies/">Αναλυτικά</a>
-      </div>
-      {
-        featuredServices.length > 0 && (
-          <div class="feature-callouts">
-            {featuredServices.map((service) => (
-              <a class="feature-callout" href={`/ypiresies/#${service.id}`}>
-                <span class="service-icon">
-                  <ServiceIcon id={service.id} />
-                </span>
-                <span>
-                  {service.highlight && <span class="feature-kicker">{service.highlight}</span>}
-                  <span class="service-title">{service.title}</span>
-                  <span class="service-summary">{service.summary}</span>
-                </span>
-                <span class="arrow" aria-hidden="true">→</span>
-              </a>
-            ))}
-          </div>
-        )
-      }
-      <div class="service-list">
-        {
-          listedServices.map((service) => (
-            <a class="service-link" href={`/ypiresies/#${service.id}`}>
-              <span class="service-icon">
-                <ServiceIcon id={service.id} />
-              </span>
-              <span>
-                <span class="service-title">{service.title}</span>
-                <span class="service-summary">{service.summary}</span>
-              </span>
-              <span class="arrow" aria-hidden="true">→</span>
-            </a>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <Team />
 
   {
-    latestPosts.length > 0 && (
-      <section class="section" aria-labelledby="news-heading">
-        <div class="wrap">
-          <div class="section-head">
-            <h2 id="news-heading">Νέα</h2>
-            <a href="/nea/">Όλα</a>
+    postOffice && (
+      <section class="post-office" aria-labelledby="post-office-heading">
+        <div class="wrap post-office-inner">
+          <span class="post-office-icon">
+            <ServiceIcon id={postOffice.id} />
+          </span>
+          <div>
+            <h2 id="post-office-heading">Το ταχυδρομείο του Σιδηροκάστρου είναι εδώ.</h2>
+            <p>{postOffice.body}</p>
           </div>
-          <PostList posts={latestPosts} />
+          <a class="post-office-link" href={`/ypiresies/#${postOffice.id}`}>
+            Περισσότερα για το ταχυδρομείο
+          </a>
         </div>
       </section>
     )
   }
+
+  <section class="page-section" aria-labelledby="services-heading">
+    <div class="wrap">
+      <div class="section-title">
+        <h2 id="services-heading">Τι θα βρείτε στο κατάστημα</h2>
+        <a href="/ypiresies/">Όλες οι υπηρεσίες</a>
+      </div>
+      <ul class="service-index">
+        {
+          indexedServices.map((service) => (
+            <li>
+              <a href={`/ypiresies/#${service.id}`}>
+                <span class="service-index-icon">
+                  <ServiceIcon id={service.id} />
+                </span>
+                <span class="service-index-title">{service.title}</span>
+                <span class="service-index-summary">{service.summary}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {
+    latestPosts.length > 0 && (
+      <section class="page-section" aria-labelledby="news-heading">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="news-heading">Νέα από το κατάστημα</h2>
+            <a href="/nea/">Όλα τα νέα</a>
+          </div>
+          <div class="home-news">
+            <PostList posts={latestPosts} />
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <Team />
+
+  <section class="page-section home-visit" aria-labelledby="visit-heading">
+    <div class="wrap visit-grid">
+      <div>
+        <h2 id="visit-heading">Πώς θα μας βρείτε</h2>
+        <address class="visit-address">
+          {site.street}<br />
+          {site.locality} {site.postalCode}
+        </address>
+        <a class="btn btn-primary" href={mapsUrl} rel="noopener noreferrer" target="_blank">
+          Οδηγίες στον χάρτη
+          <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+        </a>
+      </div>
+      <iframe
+        class="visit-map"
+        title={`Χάρτης: ${site.name}, ${site.street}, ${site.locality}`}
+        src={mapsEmbedUrl}
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+      ></iframe>
+    </div>
+  </section>
 </BaseLayout>

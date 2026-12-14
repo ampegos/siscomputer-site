@@ -7,7 +7,6 @@ import { pages, phoneHref, services, site } from "../data/site";
 <BaseLayout title={pages.services.title} description={pages.services.description} path="/ypiresies/">
   <header class="page-hero">
     <div class="wrap">
-      <p class="eyebrow">{site.street}, {site.locality}</p>
       <h1>Υπηρεσίες</h1>
       <p class="lede">
         Υπολογιστές, κινητά, επισκευές, εκτυπώσεις, δικτύωση και το ταχυδρομείο μέσα στο κατάστημα.
@@ -15,26 +14,28 @@ import { pages, phoneHref, services, site } from "../data/site";
     </div>
   </header>
 
-  <div class="section">
-    <div class="wrap">
+  <div class="wrap">
+    <div class="service-rows">
       {
         services.map((service) => (
-          <article
-            class:list={["service-article", service.highlight && "service-article-featured"]}
-            id={service.id}
-          >
-            <span class="service-icon">
-              <ServiceIcon id={service.id} />
-            </span>
-            {service.highlight && <p class="feature-kicker">{service.highlight}</p>}
-            <h2>{service.title}</h2>
-            <p>{service.body}</p>
+          <article class="service-row" id={service.id} aria-labelledby={`${service.id}-title`}>
+            <div class="service-row-head">
+              <span class="service-row-icon">
+                <ServiceIcon id={service.id} />
+              </span>
+              <div>
+                <h2 id={`${service.id}-title`}>{service.title}</h2>
+                {service.highlight && <p class="service-row-note">{service.highlight}</p>}
+              </div>
+            </div>
+            <p class="service-row-body">{service.body}</p>
           </article>
         ))
       }
-      <p class="closing">
-        Οι τιμές και η διαθεσιμότητα δίνονται στο κατάστημα και τηλεφωνικά.
-      </p>
+    </div>
+
+    <div class="page-cta">
+      <p>Οι τιμές και η διαθεσιμότητα δίνονται στο κατάστημα και τηλεφωνικά.</p>
       <div class="actions">
         <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
         <a class="btn btn-ghost" href="/epikoinonia/">Επικοινωνία</a>

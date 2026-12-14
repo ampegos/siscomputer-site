@@ -1,0 +1,132 @@
+---
+import { hours, schedule } from "../data/site";
+
+const schedulePayload = schedule.map((row) => ({
+  days: [...row.days],
+  opens: row.opens,
+  closes: row.closes,
+}));
+---
+
+<section
+  class="door-sign"
+  aria-labelledby="door-sign-state"
+  data-door-sign
+  data-schedule={JSON.stringify(schedulePayload)}
+>
+  <p class="door-sign-state" id="door-sign-state">
+    <span data-sign-word>Ωράριο</span>
+  </p>
+  <p class="door-sign-detail" data-sign-detail hidden></p>
+  <dl class="door-sign-week">
+    {
+      hours.map((row, index) => (
+        <div data-row-days={JSON.stringify(schedule[index].days)}>
+          <dt>
+            {row.days}
+            <span class="sr-only" data-today-label hidden>
+              (σήμερα)
+            </span>
+          </dt>
+          <dd class={row.closed ? "is-closed" : undefined}>{row.time}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>
+
+<script>
+  type Row = { days: number[]; opens: string | null; closes: string | null };
+
+  const dayAccusative = [
+    "την Κυριακή",
+    "τη Δευτέρα",
+    "την Τρίτη",
+    "την Τετάρτη",
+    "την Πέμπτη",
+    "την Παρασκευή",
+    "το Σάββατο",
+  ];
+
+  function toMinutes(value: string): number {
+    const [h, m] = value.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function athensNow(date: Date) {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Athens",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(date);
+    const read = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+    const days: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    return {
+      day: days[read("weekday")] ?? 0,
+      minutes: Number(read("hour")) * 60 + Number(read("minute")),
+    };
+  }
+
+  function rowFor(rows: Row[], day: number): Row | undefined {
+    return rows.find((row) => row.days.includes(day));
+  }
+
+  function describe(rows: Row[], now: { day: number; minutes: number }) {
+    const today = rowFor(rows, now.day);
+    if (today?.opens && today.closes) {
+      const opens = toMinutes(today.opens);
+      const closes = toMinutes(today.closes);
+      if (now.minutes >= opens && now.minutes < closes) {
+        return { open: true, detail: `μέχρι τις ${today.closes} σήμερα` };
+      }
+      if (now.minutes < opens) {
+        return { open: false, detail: `ανοίγει σήμερα στις ${today.opens}` };
+      }
+    }
+    for (let offset = 1; offset <= 7; offset += 1) {
+      const day = (now.day + offset) % 7;
+      const next = rowFor(rows, day);
+      if (next?.opens) {
+        const when = offset === 1 ? "αύριο" : dayAccusative[day];
+        return { open: false, detail: `ανοίγει ${when} στις ${next.opens}` };
+      }
+    }
+    return { open: false, detail: "" };
+  }
+
+  function update(sign: HTMLElement) {
+    const raw = sign.getAttribute("data-schedule");
+    const word = sign.querySelector<HTMLElement>("[data-sign-word]");
+    const detail = sign.querySelector<HTMLElement>("[data-sign-detail]");
+    if (!raw || !word || !detail) return;
+
+    let rows: Row[];
+    try {
+      rows = JSON.parse(raw) as Row[];
+    } catch {
+      return;
+    }
+
+    const now = athensNow(new Date());
+    const state = describe(rows, now);
+    sign.dataset.state = state.open ? "open" : "closed";
+    word.textContent = state.open ? "Ανοιχτά" : "Κλειστά";
+    detail.textContent = state.detail;
+    detail.hidden = !state.detail;
+
+    sign.querySelectorAll<HTMLElement>("[data-row-days]").forEach((row) => {
+      const days = JSON.parse(row.dataset.rowDays ?? "[]") as number[];
+      const isToday = days.includes(now.day);
+      row.classList.toggle("is-today", isToday);
+      const label = row.querySelector<HTMLElement>("[data-today-label]");
+      if (label) label.hidden = !isToday;
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-door-sign]").forEach((sign) => {
+    update(sign);
+    window.setInterval(() => update(sign), 60_000);
+  });
+</script>
