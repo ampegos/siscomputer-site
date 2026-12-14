@@ -89,6 +89,7 @@ One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 
 - Secret `DEEPSEEK_API_KEY`: the DeepSeek API key.
 - Secret `SANITY_WRITE_TOKEN`: a Sanity token with the **Editor** role (sanity.io/manage → project → API → Tokens).
+- Secret `PEXELS_API_KEY` (optional): a free key from pexels.com/api. Each article then gets a landscape photo from Pexels, with «Φωτογραφία: <photographer> στο Pexels» at the end of the text as Pexels asks. Without it, or when nothing fits, the article has no image and the site shows the logo.
 - Variable `DEEPSEEK_MODEL` (optional): another DeepSeek model, default `deepseek-flash`.
 
 Change the sources or the number of articles in `scripts/tech-news/feeds.json`. A story is never written twice: each draft keeps its source in the read-only field «Πηγή (αυτόματο)».
