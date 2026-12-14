@@ -1,4 +1,5 @@
 ---
+import PostCover from "./PostCover.astro";
 import { formatPostDate, kindLabel, type PostSummary } from "../sanity/posts";
 
 interface Props {
@@ -14,18 +15,7 @@ const { posts } = Astro.props;
       const label = kindLabel(post.kind);
       return (
         <a class="post-card" href={`/nea/${post.slug}/`}>
-          {
-            post.imageUrl && (
-              <img
-                class="post-card-image"
-                src={post.imageUrl}
-                alt={post.imageAlt ?? ""}
-                width="1344"
-                loading="lazy"
-                decoding="async"
-              />
-            )
-          }
+          <PostCover src={post.imageUrl} alt={post.imageAlt ?? ""} />
           <div class="post-card-copy">
             <p class="post-kicker">
               {label && <span>{label}</span>}

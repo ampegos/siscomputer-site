@@ -1035,6 +1035,35 @@ a.btn-on-deep {
   object-fit: cover;
 }
 
+.post-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 1.35rem 1.75rem;
+  background-color: #eef6dc;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(141, 193, 56, 0.55), transparent 38%),
+    radial-gradient(circle at 92% 88%, rgba(47, 107, 22, 0.18), transparent 36%),
+    linear-gradient(to right, rgba(23, 50, 12, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 50, 12, 0.055) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    28px 28px,
+    28px 28px;
+}
+
+.post-placeholder-logo {
+  width: min(72%, 17.5rem);
+  height: auto;
+}
+
+.post-placeholder-hero {
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+}
+
 .post-card-copy {
   display: flex;
   flex-direction: column;
@@ -1091,6 +1120,13 @@ a.btn-on-deep {
   width: 100%;
   border-radius: 1rem;
   border: 1px solid var(--line);
+}
+
+.post-hero-figure .post-placeholder-logo {
+  width: min(72%, 17.5rem);
+  height: auto;
+  border: 0;
+  border-radius: 0;
 }
 
 .post-body {
