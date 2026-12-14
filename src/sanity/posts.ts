@@ -1,6 +1,7 @@
 import type { PortableTextBlock } from "@portabletext/types";
 import { sanityClient } from "sanity:client";
-import { isPostKind, type PostKind } from "./kinds";
+import { readingMinutes } from "../lib/text";
+import { isPostKind, postKinds, type PostKind } from "./kinds";
 import { urlForImage } from "./lib/url-for-image";
 
 export type { PostKind } from "./kinds";
@@ -21,6 +22,7 @@ export type PostSummary = {
   kind: PostKind | null;
   imageUrl: string | null;
   imageAlt: string | null;
+  readingMinutes: number;
 };
 
 export type Post = PostSummary & {
@@ -33,7 +35,8 @@ const summaryQuery = `*[_type == "post" && defined(slug.current) && defined(publ
   publishedAt,
   excerpt,
   kind,
-  mainImage
+  mainImage,
+  "textLength": length(pt::text(body))
 }`;
 
 const postQuery = `*[_type == "post" && slug.current == $slug][0] {
@@ -43,6 +46,7 @@ const postQuery = `*[_type == "post" && slug.current == $slug][0] {
   excerpt,
   kind,
   mainImage,
+  "textLength": length(pt::text(body)),
   body
 }`;
 
@@ -77,6 +81,7 @@ function parseSummary(value: unknown, imageWidth: number): PostSummary | null {
   const excerpt = typeof record.excerpt === "string" ? record.excerpt.trim() : "";
   if (!title || !slugPattern.test(slug) || Number.isNaN(Date.parse(publishedAt))) return null;
   const kind = isPostKind(record.kind) ? record.kind : null;
+  const textLength = typeof record.textLength === "number" ? record.textLength : 0;
   return {
     title,
     slug,
@@ -84,6 +89,7 @@ function parseSummary(value: unknown, imageWidth: number): PostSummary | null {
     excerpt,
     kind,
     ...imageFields(record.mainImage, imageWidth),
+    readingMinutes: readingMinutes(textLength),
   };
 }
 
@@ -116,4 +122,13 @@ export async function getPost(slug: string): Promise<Post | null> {
     ...summary,
     body: Array.isArray(body) ? (body as PortableTextBlock[]) : [],
   };
+}
+
+export type KindCount = { kind: PostKind; count: number };
+
+/** Kinds that have at least one post, in the editor's order, with post counts. */
+export function kindCounts(posts: PostSummary[]): KindCount[] {
+  return postKinds
+    .map((item) => ({ kind: item.value, count: posts.filter((post) => post.kind === item.value).length }))
+    .filter((item) => item.count > 0);
 }

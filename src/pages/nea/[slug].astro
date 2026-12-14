@@ -2,28 +2,60 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PortableText from "../../components/PortableText.astro";
 import PostCover from "../../components/PostCover.astro";
-import { canonicalUrl, site } from "../../data/site";
-import { formatPostDate, getPost, getPostSummaries, kindLabel } from "../../sanity/posts";
+import PostList from "../../components/PostList.astro";
+import ShareButtons from "../../components/ShareButtons.astro";
+import { canonicalUrl, phoneHref, site } from "../../data/site";
+import { articleHeadings, formatReadingTime, normalizeComparable } from "../../lib/text";
+import { newsKindPath } from "../../sanity/pagination";
+import {
+  formatPostDate,
+  getPost,
+  getPostSummaries,
+  kindLabel,
+  type PostKind,
+  type PostSummary,
+} from "../../sanity/posts";
 
 export async function getStaticPaths() {
   const posts = await getPostSummaries();
-  return posts.map((post) => ({
-    params: { slug: post.slug },
-  }));
+  return posts.map((post, index) => {
+    const newer = posts[index - 1] ?? null;
+    const older = posts[index + 1] ?? null;
+    const taken = new Set([post.slug, newer?.slug, older?.slug]);
+    const others = posts.filter((item) => !taken.has(item.slug));
+    const sameKind = post.kind ? others.filter((item) => item.kind === post.kind) : [];
+    const rest = others.filter((item) => !sameKind.includes(item));
+    return {
+      params: { slug: post.slug },
+      props: { newer, older, related: [...sameKind, ...rest].slice(0, 3) },
+    };
+  });
 }
 
+interface Props {
+  newer: PostSummary | null;
+  older: PostSummary | null;
+  related: PostSummary[];
+}
+
+const { newer, older, related } = Astro.props;
 const slug = Astro.params.slug;
 if (!slug) throw new Error("Missing post slug.");
 
 const post = await getPost(slug);
 if (!post) throw new Error(`Sanity post not found: ${slug}`);
 
+/** Kinds that are shop notices rather than how-to or tech articles: no help card. */
+const noticeKinds: PostKind[] = ["neo", "anakoinosi", "prosfora", "taxydromeio"];
+
 const label = kindLabel(post.kind);
 const description = post.excerpt || pagesDescription(post.title);
 const articlePath = `/nea/${post.slug}/`;
 const articleUrl = canonicalUrl(articlePath);
-const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(articleUrl)}`;
 const showExcerpt = shouldShowExcerpt(post.title, post.excerpt);
+const headings = articleHeadings(post.body);
+const showToc = headings.length >= 3;
+const showHelp = !post.kind || !noticeKinds.includes(post.kind);
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "BlogPosting",
@@ -32,6 +64,8 @@ const jsonLd = JSON.stringify({
   description,
   image: post.imageUrl ?? undefined,
   mainEntityOfPage: articleUrl,
+  timeRequired: `PT${post.readingMinutes}M`,
+  articleSection: label ?? undefined,
   author: {
     "@type": "Organization",
     name: site.name,
@@ -46,16 +80,6 @@ const jsonLd = JSON.stringify({
 
 function pagesDescription(title: string): string {
   return `${title}. Νέα από το SIScomputer στο Σιδηρόκαστρο.`;
-}
-
-function normalizeComparable(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/\s+/g, " ");
 }
 
 function shouldShowExcerpt(title: string, excerpt: string): boolean {
@@ -81,38 +105,118 @@ function shouldShowExcerpt(title: string, excerpt: string): boolean {
   imageAlt={post.imageAlt ?? post.title}
   extraJsonLd={jsonLd}
 >
-  <article class="page-hero">
+  <div class="read-progress" data-read-progress aria-hidden="true"><span></span></div>
+
+  <article class="page-hero post-article" data-article>
     <div class="wrap post-layout">
       <header>
         <p class="post-kicker">
-          {label && <span>{label}</span>}
+          {label && post.kind && <a href={newsKindPath(post.kind)}>{label}</a>}
           <time datetime={post.publishedAt}>{formatPostDate(post.publishedAt)}</time>
+          <span class="post-reading">{formatReadingTime(post.readingMinutes)}</span>
         </p>
         <h1>{post.title}</h1>
         {showExcerpt && <p class="lede">{post.excerpt}</p>}
       </header>
+
       <figure class="post-hero-figure">
         <PostCover src={post.imageUrl} alt={post.imageAlt ?? ""} variant="hero" />
       </figure>
+
+      {
+        showToc && (
+          <nav class="post-toc" aria-labelledby="toc-title">
+            <p class="post-toc-title" id="toc-title">Σε αυτό το άρθρο</p>
+            <ul>
+              {headings.map((heading) => (
+                <li>
+                  <a href={`#${heading.id}`}>{heading.text}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+
       {post.body.length > 0 && <PortableText value={post.body} />}
-      <div class="post-footer">
-        <a href="/nea/">Όλα τα νέα</a>
-        <a
-          class="post-share-facebook"
-          href={facebookShareUrl}
-          rel="noopener noreferrer"
-          target="_blank"
-          aria-label="Κοινοποίηση στο Facebook"
-        >
-          <svg class="post-share-facebook-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              fill="currentColor"
-              d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.84c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.44-4.92 8.44-9.94Z"
-            ></path>
-          </svg>
-          <span class="sr-only">Κοινοποίηση στο Facebook (ανοίγει σε νέα καρτέλα)</span>
-        </a>
-      </div>
+
+      {
+        showHelp && (
+          <aside class="post-help" aria-labelledby="help-title" data-call-cta>
+            <h2 id="help-title">Θέλετε να το δούμε μαζί;</h2>
+            <p>
+              Φέρτε τη συσκευή σας στο κατάστημα, {site.street} στο {site.locality}, ή καλέστε μας και θα σας
+              πούμε τι χρειάζεται.
+            </p>
+            <div class="post-help-actions">
+              <a class="btn btn-primary" href={phoneHref}>
+                Καλέστε {site.phoneDisplay}
+              </a>
+              <a class="btn btn-ghost" href="/epikoinonia/">
+                Ώρες και διεύθυνση
+              </a>
+            </div>
+          </aside>
+        )
+      }
+
+      <ShareButtons url={articleUrl} title={post.title} />
+
+      {
+        (newer || older) && (
+          <nav class="post-adjacent" aria-label="Άλλα άρθρα">
+            {older && (
+              <a class="post-adjacent-link post-adjacent-older" href={`/nea/${older.slug}/`} rel="prev">
+                <span class="post-adjacent-label">Παλαιότερο άρθρο</span>
+                <span class="post-adjacent-title">{older.title}</span>
+              </a>
+            )}
+            {newer && (
+              <a class="post-adjacent-link post-adjacent-newer" href={`/nea/${newer.slug}/`} rel="next">
+                <span class="post-adjacent-label">Νεότερο άρθρο</span>
+                <span class="post-adjacent-title">{newer.title}</span>
+              </a>
+            )}
+          </nav>
+        )
+      }
     </div>
   </article>
+
+  {
+    related.length > 0 && (
+      <section class="page-section post-related" aria-labelledby="related-heading">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="related-heading">Διαβάστε ακόμα</h2>
+            <a href="/nea/">Όλα τα νέα</a>
+          </div>
+          <PostList posts={related} />
+        </div>
+      </section>
+    )
+  }
 </BaseLayout>
+
+<script>
+  const bar = document.querySelector<HTMLElement>("[data-read-progress] span");
+  const article = document.querySelector<HTMLElement>("[data-article]");
+  if (bar && article) {
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const rect = article.getBoundingClientRect();
+      const total = rect.height - window.innerHeight;
+      const done = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
+      bar.style.transform = `scaleX(${done})`;
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    update();
+  }
+</script>

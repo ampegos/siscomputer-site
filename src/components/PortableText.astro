@@ -1,6 +1,7 @@
 ---
 import { PortableText as PortableTextInternal } from "@portabletext/astro";
 import type { PortableTextBlock } from "@portabletext/types";
+import PortableTextHeading from "./PortableTextHeading.astro";
 import PortableTextImage from "./PortableTextImage.astro";
 import PortableTextLink from "./PortableTextLink.astro";
 
@@ -12,6 +13,9 @@ const { value } = Astro.props;
 const components = {
   type: {
     image: PortableTextImage,
+  },
+  block: {
+    h2: PortableTextHeading,
   },
   mark: {
     link: PortableTextLink,

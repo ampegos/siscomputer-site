@@ -1,25 +1,32 @@
 ---
 import PostCover from "./PostCover.astro";
+import { formatReadingTime } from "../lib/text";
 import { formatPostDate, kindLabel, type PostSummary } from "../sanity/posts";
 
 interface Props {
   posts: PostSummary[];
+  /** Show the first post as a full-width lead story. */
+  lead?: boolean;
+  /** Show reading time under the date. */
+  showReadingTime?: boolean;
 }
 
-const { posts } = Astro.props;
+const { posts, lead = false, showReadingTime = true } = Astro.props;
 ---
 
-<div class="post-list">
+<div class:list={["post-list", lead && "post-list-has-lead"]}>
   {
-    posts.map((post) => {
+    posts.map((post, index) => {
       const label = kindLabel(post.kind);
+      const isLead = lead && index === 0;
       return (
-        <a class="post-card" href={`/nea/${post.slug}/`}>
+        <a class:list={["post-card", isLead && "post-card-lead"]} href={`/nea/${post.slug}/`}>
           <PostCover src={post.imageUrl} alt={post.imageAlt ?? ""} />
           <div class="post-card-copy">
             <p class="post-kicker">
               {label && <span>{label}</span>}
               <time datetime={post.publishedAt}>{formatPostDate(post.publishedAt)}</time>
+              {showReadingTime && <span class="post-reading">{formatReadingTime(post.readingMinutes)}</span>}
             </p>
             <span class="service-title">{post.title}</span>
             {post.excerpt && <span class="service-summary">{post.excerpt}</span>}

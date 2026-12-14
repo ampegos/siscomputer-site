@@ -1,19 +1,15 @@
 ---
 import NewsListing from "../../components/NewsListing.astro";
-import { postKinds, type PostKind } from "../../sanity/kinds";
 import { newsPageCount, newsPageSlice } from "../../sanity/pagination";
-import { getPostSummaries } from "../../sanity/posts";
+import { getPostSummaries, kindCounts } from "../../sanity/posts";
 
 const allPosts = await getPostSummaries();
-const pageCount = newsPageCount(allPosts.length);
-const presentKinds = postKinds
-  .map((item) => item.value)
-  .filter((value): value is PostKind => allPosts.some((post) => post.kind === value));
 ---
 
 <NewsListing
   posts={newsPageSlice(allPosts, 1)}
   page={1}
-  pageCount={pageCount}
-  presentKinds={presentKinds}
+  pageCount={newsPageCount(allPosts.length)}
+  totalCount={allPosts.length}
+  kinds={kindCounts(allPosts)}
 />

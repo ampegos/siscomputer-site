@@ -1,17 +1,18 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PostList from "./PostList.astro";
-import { pages, site } from "../data/site";
+import { pages } from "../data/site";
 import { kindLabel, type PostKind } from "../sanity/kinds";
 import { newsKindPath, newsPagePath } from "../sanity/pagination";
-import type { PostSummary } from "../sanity/posts";
+import type { KindCount, PostSummary } from "../sanity/posts";
 
 interface Props {
   posts: PostSummary[];
   page: number;
   pageCount: number;
+  totalCount: number;
   activeKind?: PostKind | null;
-  presentKinds?: PostKind[];
+  kinds?: KindCount[];
   heading?: string;
   lede?: string;
 }
@@ -20,10 +21,11 @@ const {
   posts,
   page,
   pageCount,
+  totalCount,
   activeKind = null,
-  presentKinds = [],
+  kinds = [],
   heading = "Νέα και ανακοινώσεις",
-  lede = "Τι νεότερο υπάρχει από το κατάστημα στο Σιδηρόκαστρο.",
+  lede = "Τι νεότερο υπάρχει από το κατάστημα στο Σιδηρόκαστρο, και συμβουλές για υπολογιστές και κινητά.",
 } = Astro.props;
 
 const path = activeKind ? newsKindPath(activeKind) : newsPagePath(page);
@@ -34,7 +36,9 @@ const title = activeKind
     : `Νέα και ανακοινώσεις, σελίδα ${page} | SIScomputer`;
 const newerPath = !activeKind && page > 1 ? newsPagePath(page - 1) : undefined;
 const olderPath = !activeKind && page < pageCount ? newsPagePath(page + 1) : undefined;
-const showFilters = presentKinds.length > 0;
+const showFilters = kinds.length > 1;
+const showLead = !activeKind && page === 1 && posts.length > 2;
+const showSearch = totalCount > 1;
 ---
 
 <BaseLayout
@@ -44,16 +48,61 @@ const showFilters = presentKinds.length > 0;
   prevPath={newerPath}
   nextPath={olderPath}
 >
-  <header class="page-hero">
-    <div class="wrap">
-      <h1>{heading}</h1>
-      <p class="lede">{lede}</p>
+  <header class="page-hero news-hero">
+    <div class="wrap news-hero-grid">
+      <div>
+        <h1>{heading}</h1>
+        <p class="lede">{lede}</p>
+      </div>
+      {
+        showSearch && (
+          <form class="news-search" role="search" data-news-search hidden>
+            <label for="news-q">Αναζήτηση στα νέα</label>
+            <input
+              id="news-q"
+              type="search"
+              name="q"
+              autocomplete="off"
+              enterkeyhint="search"
+              placeholder="π.χ. wifi, κωδικοί, επισκευή"
+            />
+          </form>
+        )
+      }
     </div>
   </header>
 
   <div class="page-section news-section">
-    <div class="wrap news-layout">
-      <div class="news-main">
+    <div class="wrap">
+      {
+        showFilters && (
+          <nav class="news-chips" aria-label="Ετικέτες νέων">
+            <a
+              class="news-chip"
+              href="/nea/"
+              aria-current={!activeKind ? "page" : undefined}
+            >
+              Όλα <span class="news-chip-count">{totalCount}</span>
+            </a>
+            {kinds.map(({ kind, count }) => (
+              <a
+                class="news-chip"
+                href={newsKindPath(kind)}
+                aria-current={activeKind === kind ? "page" : undefined}
+              >
+                {kindLabel(kind)} <span class="news-chip-count">{count}</span>
+              </a>
+            ))}
+          </nav>
+        )
+      }
+
+      <div class="news-results" data-news-results hidden>
+        <p class="news-results-status" data-news-status aria-live="polite"></p>
+        <ul class="news-results-list" data-news-list></ul>
+      </div>
+
+      <div class="news-main" data-news-default>
         {
           posts.length === 0 ? (
             <div class="news-empty">
@@ -73,56 +122,156 @@ const showFilters = presentKinds.length > 0;
               </div>
             </div>
           ) : (
-            <PostList posts={posts} />
+            <PostList posts={posts} lead={showLead} />
           )
         }
         {
           !activeKind && pageCount > 1 && (
             <nav class="pager" aria-label="Σελίδες νέων">
+              {newerPath ? (
+                <a class="btn btn-ghost pager-newer" href={newerPath}>
+                  Νεότερα
+                </a>
+              ) : (
+                <span />
+              )}
               <p class="pager-status">
                 Σελίδα {page} από {pageCount}
               </p>
-              <div class="pager-links">
-                {newerPath && (
-                  <a class="btn btn-ghost" href={newerPath}>
-                    Νεότερα
-                  </a>
-                )}
-                {olderPath && (
-                  <a class="btn btn-ghost pager-older" href={olderPath}>
-                    Παλαιότερα
-                  </a>
-                )}
-              </div>
+              {olderPath ? (
+                <a class="btn btn-ghost pager-older" href={olderPath}>
+                  Παλαιότερα
+                </a>
+              ) : (
+                <span />
+              )}
             </nav>
           )
         }
       </div>
-      {
-        showFilters && (
-          <aside class="news-sidebar">
-            <p class="news-sidebar-title">Ετικέτες</p>
-            <nav class="news-filters" aria-label="Φίλτρο ετικετών">
-              <a
-                class:list={["news-filter", !activeKind && "is-active"]}
-                href="/nea/"
-                aria-current={!activeKind ? "page" : undefined}
-              >
-                Όλα
-              </a>
-              {presentKinds.map((kind) => (
-                <a
-                  class:list={["news-filter", activeKind === kind && "is-active"]}
-                  href={newsKindPath(kind)}
-                  aria-current={activeKind === kind ? "page" : undefined}
-                >
-                  {kindLabel(kind)}
-                </a>
-              ))}
-            </nav>
-          </aside>
-        )
-      }
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  import { normalizeComparable } from "../lib/text";
+
+  type Entry = {
+    title: string;
+    slug: string;
+    excerpt: string;
+    kindLabel: string | null;
+    date: string;
+    dateLabel: string;
+    reading: string;
+    headings: string[];
+  };
+
+  const form = document.querySelector<HTMLFormElement>("[data-news-search]");
+  const input = form?.querySelector<HTMLInputElement>("input");
+  const results = document.querySelector<HTMLElement>("[data-news-results]");
+  const status = document.querySelector<HTMLElement>("[data-news-status]");
+  const list = document.querySelector<HTMLUListElement>("[data-news-list]");
+  const fallback = document.querySelector<HTMLElement>("[data-news-default]");
+
+  if (form && input && results && status && list && fallback) {
+    form.hidden = false;
+    let index: { entry: Entry; haystack: string; compact: string }[] | null = null;
+    let loading: Promise<void> | null = null;
+
+    const load = () => {
+      loading ??= fetch("/nea/search.json")
+        .then((response) => {
+          if (!response.ok) throw new Error(String(response.status));
+          return response.json() as Promise<Entry[]>;
+        })
+        .then((entries) => {
+          index = entries.map((entry) => {
+            const haystack = normalizeComparable(
+              [entry.title, entry.excerpt, entry.kindLabel ?? "", ...entry.headings].join(" "),
+            );
+            return { entry, haystack, compact: haystack.replace(/ /g, "") };
+          });
+        })
+        .catch(() => {
+          loading = null;
+        });
+      return loading;
+    };
+
+    const card = (entry: Entry) => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.className = "news-result";
+      link.href = `/nea/${entry.slug}/`;
+
+      const meta = document.createElement("p");
+      meta.className = "post-kicker";
+      if (entry.kindLabel) {
+        const kind = document.createElement("span");
+        kind.textContent = entry.kindLabel;
+        meta.append(kind);
+      }
+      const time = document.createElement("time");
+      time.dateTime = entry.date;
+      time.textContent = entry.dateLabel;
+      const reading = document.createElement("span");
+      reading.className = "post-reading";
+      reading.textContent = entry.reading;
+      meta.append(time, reading);
+
+      const title = document.createElement("span");
+      title.className = "service-title";
+      title.textContent = entry.title;
+      link.append(meta, title);
+
+      if (entry.excerpt) {
+        const excerpt = document.createElement("span");
+        excerpt.className = "service-summary";
+        excerpt.textContent = entry.excerpt;
+        link.append(excerpt);
+      }
+      item.append(link);
+      return item;
+    };
+
+    const render = async () => {
+      const raw = input.value.trim();
+      const query = normalizeComparable(raw);
+      if (!query) {
+        results.hidden = true;
+        fallback.hidden = false;
+        list.replaceChildren();
+        status.textContent = "";
+        return;
+      }
+      await load();
+      if (input.value.trim() !== raw) return;
+      results.hidden = false;
+      fallback.hidden = true;
+      if (!index) {
+        list.replaceChildren();
+        status.textContent = "Η αναζήτηση δεν φόρτωσε. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.";
+        return;
+      }
+      const words = query.split(" ");
+      const matches = index.filter(({ haystack, compact }) =>
+        words.every((word) => haystack.includes(word) || compact.includes(word)),
+      );
+      list.replaceChildren(...matches.map(({ entry }) => card(entry)));
+      status.textContent =
+        matches.length === 0
+          ? `Δεν βρέθηκε δημοσίευση για «${raw}». Δοκιμάστε άλλη λέξη ή σβήστε την αναζήτηση για όλα τα νέα.`
+          : matches.length === 1
+            ? `1 δημοσίευση για «${raw}»`
+            : `${matches.length} δημοσιεύσεις για «${raw}»`;
+    };
+
+    input.addEventListener("focus", () => void load(), { once: true });
+    input.addEventListener("input", () => void render());
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void render();
+    });
+  }
+</script>
