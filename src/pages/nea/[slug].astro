@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PortableText from "../../components/PortableText.astro";
+import PostCover from "../../components/PostCover.astro";
 import { canonicalUrl, site } from "../../data/site";
 import { formatPostDate, getPost, getPostSummaries, kindLabel } from "../../sanity/posts";
 
@@ -90,13 +91,9 @@ function shouldShowExcerpt(title: string, excerpt: string): boolean {
         <h1>{post.title}</h1>
         {showExcerpt && <p class="lede">{post.excerpt}</p>}
       </header>
-      {
-        post.imageUrl && (
-          <figure class="post-hero-figure">
-            <img src={post.imageUrl} alt={post.imageAlt ?? ""} />
-          </figure>
-        )
-      }
+      <figure class="post-hero-figure">
+        <PostCover src={post.imageUrl} alt={post.imageAlt ?? ""} variant="hero" />
+      </figure>
       {post.body.length > 0 && <PortableText value={post.body} />}
       <div class="post-footer">
         <a href="/nea/">Όλα τα νέα</a>

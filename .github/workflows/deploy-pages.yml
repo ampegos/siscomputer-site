@@ -1,5 +1,9 @@
 name: Deploy to Cloudflare Pages
 
+# Every run builds and deploys the latest main. A newer run supersedes an older
+# one, which is safe because it deploys the same or newer code and content.
+# Scheduled Sanity checks live in check-sanity.yml and start this workflow.
+
 on:
   push:
     branches:
@@ -8,9 +12,6 @@ on:
   repository_dispatch:
     types:
       - sanity-content-changed
-  schedule:
-    # Rebuild soon after a Studio publish when the Sanity → GitHub webhook is not set.
-    - cron: "*/3 * * * *"
 
 concurrency:
   group: pages-production
@@ -24,53 +25,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Fingerprint published Sanity posts
-        id: sanity
-        if: github.event_name == 'schedule'
-        run: |
-          query="$(node -e "process.stdout.write(encodeURIComponent('*[_type==\"post\"]{_id,_updatedAt}|order(_updatedAt desc)'))")"
-          curl -sS "https://zrrlaow7.api.sanity.io/v2026-03-01/data/query/production?query=${query}" -o sanity-posts.json
-          fingerprint="$(node -e "const crypto=require('crypto'); const p=require('./sanity-posts.json'); const body=JSON.stringify(p.result||[]); process.stdout.write(crypto.createHash('sha256').update(body).digest('hex'))")"
-          echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
-          mkdir -p .sanity-fingerprint
-          printf '%s\n' "$fingerprint" > .sanity-fingerprint/value
-
-      - name: Cache Sanity fingerprint
-        id: fingerprint-cache
-        if: github.event_name == 'schedule'
-        uses: actions/cache@v4
         with:
-          path: .sanity-fingerprint
-          key: sanity-posts-${{ steps.sanity.outputs.fingerprint }}
-
-      - name: Decide whether to deploy
-        id: decide
-        run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ steps.fingerprint-cache.outputs.cache-hit }}" = "true" ]; then
-            echo "No published Sanity changes since the last scheduled deploy."
-            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
-          fi
+          ref: main
 
       - name: Setup Node.js
-        if: steps.decide.outputs.should_deploy == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
 
       - name: Install
-        if: steps.decide.outputs.should_deploy == 'true'
         run: npm ci
 
       - name: Build
-        if: steps.decide.outputs.should_deploy == 'true'
         run: npm run build
 
       - name: Deploy to Cloudflare Pages
-        if: steps.decide.outputs.should_deploy == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: e980dc50ed6b8388f0d2c29957c95c1d

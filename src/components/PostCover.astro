@@ -1,0 +1,27 @@
+---
+interface Props {
+  src: string | null;
+  alt: string;
+  variant?: "card" | "hero";
+}
+
+const { src, alt, variant = "card" } = Astro.props;
+---
+
+{
+  src ? (
+    <img
+      class={variant === "card" ? "post-card-image" : undefined}
+      src={src}
+      alt={alt}
+      width={variant === "card" ? "1344" : undefined}
+      loading={variant === "hero" ? "eager" : "lazy"}
+      fetchpriority={variant === "hero" ? "high" : undefined}
+      decoding={variant === "hero" ? undefined : "async"}
+    />
+  ) : (
+    <div class:list={["post-placeholder", variant === "hero" && "post-placeholder-hero"]} aria-hidden="true">
+      <img class="post-placeholder-logo" src="/logo.svg" alt="" width="501" height="104" />
+    </div>
+  )
+}
