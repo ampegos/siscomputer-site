@@ -83,7 +83,16 @@ Filter: `_type == "post"` · Dataset: `production` · Trigger: create, update, d
 
 ## Weekly tech news drafts
 
-Every Monday the `Weekly tech news drafts` workflow reads the feeds in `scripts/tech-news/feeds.json`, has DeepSeek pick the most useful stories and write an original Greek article for each, and saves them in Sanity as **drafts** of kind «Τεχνολογία», with a source link at the end. Nothing is published: open `/studio`, read and fix the drafts, then press Publish. The site rebuilds as for any other post.
+Every Monday the `Weekly tech news drafts` workflow writes 1 tech news article and 2 practical guides (tricks and how-tos for Windows, Linux, Android and iOS), and saves them in Sanity as **drafts**: news of kind «Τεχνολογία», guides of kind «Συμβουλές». Nothing is published: open `/studio`, read and fix the drafts, then press Publish. The site rebuilds as for any other post.
+
+How it chooses and writes:
+
+- The feeds in `scripts/tech-news/feeds.json` are of type `news` or `tips`. `slots` says how many articles of each type to write; `maxAgeDays` how old a story may be (7 days for news, 30 for guides).
+- DeepSeek picks the most useful stories of each type. It is given the titles of the last 60 days' articles so it does not repeat a topic, and the guides of one run cover different platforms.
+- It writes from the source's full text (the feed's content or the page), in its own words, not as a translation. Guides have numbered steps, «Προσοχή» and «Χρήσιμο να ξέρετε».
+- The photo: DeepSeek suggests searches for what the photo should show, the script gathers candidates from Pixabay (and Pexels), and DeepSeek picks the one that fits and writes its Greek alt text from the photo's tags.
+
+To add a source, add `{ "type": "tips", "name": "...", "url": "<RSS URL>" }` to `feeds`.
 
 One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 
@@ -93,7 +102,7 @@ One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 - Secret `PEXELS_API_KEY` (optional): a Pexels key, used when Pixabay has no key or finds nothing.
 - Variable `DEEPSEEK_MODEL` (optional): another DeepSeek model, default `deepseek-flash`.
 
-Change the sources or the number of articles in `scripts/tech-news/feeds.json`. A story is never written twice: each draft keeps its source in the read-only field «Πηγή (αυτόματο)».
+A story is never written twice: each draft keeps its source in the read-only field «Πηγή (αυτόματο)».
 
 Run it by hand from Actions → Weekly tech news drafts → Run workflow (tick the box for a dry run), or locally:
 
