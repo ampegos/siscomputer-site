@@ -9,6 +9,10 @@ on:
     branches:
       - main
   workflow_dispatch:
+  schedule:
+    # Nightly rebuild after midnight in Athens (00:05 in winter, 01:05 in
+    # summer), so offers past their end date disappear without an edit.
+    - cron: "5 22 * * *"
   repository_dispatch:
     types:
       - sanity-content-changed

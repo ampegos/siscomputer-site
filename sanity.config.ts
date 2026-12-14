@@ -1,6 +1,7 @@
 import { defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
 import { dataset, projectId } from "./src/sanity/api";
+import { offerType } from "./src/sanity/schemaTypes/offer";
 import { postType } from "./src/sanity/schemaTypes/post";
 
 export default defineConfig({
@@ -13,10 +14,13 @@ export default defineConfig({
       structure: (S) =>
         S.list()
           .title("Περιεχόμενο")
-          .items([S.documentTypeListItem("post").title("Νέα και ανακοινώσεις")]),
+          .items([
+            S.documentTypeListItem("post").title("Νέα και ανακοινώσεις"),
+            S.documentTypeListItem("offer").title("Προσφορές"),
+          ]),
     }),
   ],
   schema: {
-    types: [postType],
+    types: [postType, offerType],
   },
 });

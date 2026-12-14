@@ -1,6 +1,6 @@
 /**
  * Creates the Sanity → GitHub Actions webhook that rebuilds siscomputer.gr
- * when a published post is created, updated, or deleted.
+ * when a published post or offer is created, updated, or deleted.
  *
  * Required env:
  *   SANITY_AUTH_TOKEN  Personal or robot token that can manage project webhooks
@@ -52,7 +52,7 @@ for (const hook of hooks) {
 const body = {
   type: "document",
   name: hookName,
-  description: "Triggers GitHub Actions to rebuild siscomputer.gr after a post publish.",
+  description: "Triggers GitHub Actions to rebuild siscomputer.gr after a post or offer publish.",
   url: `https://api.github.com/repos/${repo}/dispatches`,
   dataset,
   includeDrafts: false,
@@ -61,7 +61,7 @@ const body = {
   apiVersion: "v2021-03-25",
   rule: {
     on: ["create", "update", "delete"],
-    filter: '_type == "post"',
+    filter: '_type in ["post", "offer"]',
     projection: `{
   "event_type": "sanity-content-changed",
   "client_payload": {

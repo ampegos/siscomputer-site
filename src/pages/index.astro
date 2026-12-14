@@ -4,10 +4,14 @@ import DoorSign from "../components/DoorSign.astro";
 import Team from "../components/Team.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
 import PostList from "../components/PostList.astro";
+import OfferList from "../components/OfferList.astro";
 import { mapsEmbedUrl, mapsUrl, pages, phoneHref, services, site } from "../data/site";
 import { getPostSummaries } from "../sanity/posts";
+import { getActiveOffers } from "../sanity/offers";
 
 const latestPosts = (await getPostSummaries()).slice(0, 3);
+const offers = await getActiveOffers();
+const homeOffers = offers.slice(0, 3);
 const postOffice = services.find((service) => service.id === "taxydromeio");
 const indexOrder = ["episkeves", "ypologistes", "kinita", "epicheiriseis", "ektyposeis", "diktyosi"];
 const indexedServices = indexOrder
@@ -78,6 +82,20 @@ const indexedServices = indexOrder
       </ul>
     </div>
   </section>
+
+  {
+    homeOffers.length > 0 && (
+      <section class="page-section" aria-labelledby="offers-heading">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="offers-heading">Προσφορές</h2>
+            <a href="/prosfores/">{offers.length > homeOffers.length ? `Όλες οι προσφορές (${offers.length})` : "Όλες οι προσφορές"}</a>
+          </div>
+          <OfferList offers={homeOffers} headingLevel="h3" />
+        </div>
+      </section>
+    )
+  }
 
   {
     latestPosts.length > 0 && (

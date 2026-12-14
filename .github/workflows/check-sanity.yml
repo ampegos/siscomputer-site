@@ -1,7 +1,7 @@
 name: Check Sanity for published changes
 
 # Runs on a schedule in its own concurrency group, so it can never cancel or
-# replace a deploy. When the published posts change, it starts the deploy
+# replace a deploy. When the published posts or offers change, it starts the deploy
 # workflow, which always builds the latest main.
 
 on:
@@ -21,10 +21,10 @@ jobs:
       actions: write
       contents: read
     steps:
-      - name: Fingerprint published Sanity posts
+      - name: Fingerprint published Sanity posts and offers
         id: sanity
         run: |
-          query="$(node -e "process.stdout.write(encodeURIComponent('*[_type==\"post\"]{_id,_updatedAt}|order(_updatedAt desc)'))")"
+          query="$(node -e "process.stdout.write(encodeURIComponent('*[_type in [\"post\",\"offer\"]]{_id,_updatedAt}|order(_updatedAt desc)'))")"
           curl -fsS "https://zrrlaow7.api.sanity.io/v2026-03-01/data/query/production?query=${query}" -o sanity-posts.json
           fingerprint="$(node -e "const crypto=require('crypto'); const p=require('./sanity-posts.json'); const body=JSON.stringify(p.result||[]); process.stdout.write(crypto.createHash('sha256').update(body).digest('hex'))")"
           echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
