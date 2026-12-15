@@ -4,7 +4,7 @@
     { "type": "tips", "count": 2 }
   ],
   "maxAgeDays": { "news": 7, "tips": 30 },
-  "minScore": 13,
+  "minScore": 15,
   "feeds": [
     { "type": "news", "name": "The Verge", "url": "https://www.theverge.com/rss/index.xml" },
     { "type": "news", "name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/index" },

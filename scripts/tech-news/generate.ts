@@ -369,8 +369,8 @@ async function rankStories(type: StoryType, list: Candidate[], avoid: string[]):
   const shop = "the blog of SIScomputer, a computer shop in Greece that sells and repairs PCs, laptops, phones and peripherals";
   const wanted = type === "news"
     ? `You choose tech news for ${shop}.
-Wanted: stories useful or interesting to its everyday customers: new hardware, prices, security warnings and scams, Windows/Android/iPhone updates.
-Not wanted: pure business news (funding, lawsuits, layoffs), deals and sales, politics, very niche topics, and temporary problems such as service outages that will be over in a few days.`
+Wanted: stories about something that JUST HAPPENED or was just announced, useful or interesting to its everyday customers: new hardware, prices, security warnings and scams, Windows/Android/iPhone updates.
+Not wanted: how-tos, tips, general advice and explainers that could have been published at any time (guides are chosen separately), pure business news (funding, lawsuits, layoffs), deals and sales, politics, very niche topics, and temporary problems such as service outages that will be over in a few days.`
     : `You choose practical guides for ${shop}.
 Wanted: articles that teach an everyday user something they can do themselves: how-tos, tricks, hidden settings, keyboard shortcuts, fixes for common problems, ways to speed up, secure or back up a device.
 Not wanted: product reviews, buying guides, deals, news, opinion pieces, and anything for developers or system administrators.`;
