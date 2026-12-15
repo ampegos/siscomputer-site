@@ -14,6 +14,10 @@
  * optional DEEPSEEK_MODEL.
  */
 
+import { deepseekJson } from "../../server/deepseek";
+import { json, streamJson } from "../../server/http";
+import { sanityQuery } from "../../server/sanity";
+
 type Env = {
   DEEPSEEK_API_KEY?: string;
   SANITY_TOKEN?: string;
@@ -36,9 +40,6 @@ type Written = {
   idealFor?: string;
 };
 
-const projectId = "zrrlaow7";
-const dataset = "production";
-const apiVersion = "2026-03-01";
 const NONCE_MAX_AGE_MS = 2 * 60 * 1000;
 const SOURCE_TEXT_LIMIT = 12_000;
 
@@ -76,49 +77,15 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   const title = doc.title?.trim();
   if (!title) return json({ error: "Συμπληρώστε πρώτα το «Προϊόν ή υπηρεσία»." }, 400);
 
-  // DeepSeek can take 10–60 seconds. Proxies and VPNs between the browser and
-  // Cloudflare may cut a silent connection and answer 502, so the reply is
-  // streamed: a space every few seconds keeps it alive, then the JSON result.
-  // JSON.parse ignores the leading spaces. Errors from here on are in the JSON.
-  const stream = new TransformStream<Uint8Array, Uint8Array>();
-  const writer = stream.writable.getWriter();
-  const encoder = new TextEncoder();
-  const heartbeat = setInterval(() => void writer.write(encoder.encode(" ")).catch(() => undefined), 5_000);
-
-  const finish = async (value: unknown) => {
-    clearInterval(heartbeat);
-    try {
-      await writer.write(encoder.encode(JSON.stringify(value)));
-      await writer.close();
-    } catch {
-      // The browser went away.
-    }
-  };
-
-  void (async () => {
-    try {
-      await writer.write(encoder.encode(" "));
-      const sourceText = doc.sourceUrl ? await readSourceText(doc.sourceUrl) : "";
-      const written = await deepseek(env, title, doc.sourceUrl ?? "", sourceText);
-      const summary = clip(written.summary?.trim() ?? "", 220);
-      const body = toPortableText(written);
-      if (!summary || body.length === 0) {
-        await finish({ error: "Το DeepSeek δεν έγραψε περιγραφή. Δοκιμάστε ξανά." });
-        return;
-      }
-      await finish({ summary, body, usedSource: Boolean(sourceText) });
-    } catch (error) {
-      await finish({ error: `Το DeepSeek δεν απάντησε σωστά: ${(error as Error).message}` });
-    }
-  })();
-
-  return new Response(stream.readable, {
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Accel-Buffering": "no",
-    },
-  });
+  // DeepSeek can take 10–60 seconds; streamJson keeps the connection alive.
+  return streamJson(async () => {
+    const sourceText = doc.sourceUrl ? await readSourceText(doc.sourceUrl) : "";
+    const written = await deepseek(env, title, doc.sourceUrl ?? "", sourceText);
+    const summary = clip(written.summary?.trim() ?? "", 220);
+    const body = toPortableText(written);
+    if (!summary || body.length === 0) return { error: "Το DeepSeek δεν έγραψε περιγραφή. Δοκιμάστε ξανά." };
+    return { summary, body, usedSource: Boolean(sourceText) };
+  }, "Το DeepSeek δεν απάντησε σωστά: ");
 }
 
 // ---------------------------------------------------------------------------
@@ -144,55 +111,7 @@ async function deepseek(env: Env, title: string, sourceUrl: string, sourceText: 
     ? `Προϊόν: ${title}\nΠηγή: ${sourceUrl}\n\nΚείμενο από τη σελίδα του κατασκευαστή:\n${sourceText}`
     : `Προϊόν: ${title}\n\nΔεν υπάρχει σελίδα κατασκευαστή: γράψε μόνο όσα ξέρεις με βεβαιότητα για αυτό το μοντέλο και κράτα τα χαρακτηριστικά γενικά αν δεν είσαι σίγουρος.`;
 
-  // One retry: a reply can come back cut off or wrapped in a code fence.
-  let lastError = "";
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const response = await fetch("https://api.deepseek.com/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: env.DEEPSEEK_MODEL || "deepseek-flash",
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        response_format: { type: "json_object" },
-        // Greek text uses many tokens; a low limit cuts the JSON in half.
-        max_tokens: 6000,
-      }),
-      signal: AbortSignal.timeout(120_000),
-    });
-    if (!response.ok) throw new Error(`σφάλμα ${response.status} ${(await response.text()).slice(0, 200)}`);
-    const data = (await response.json()) as {
-      choices?: { message?: { content?: string }; finish_reason?: string }[];
-    };
-    const choice = data.choices?.[0];
-    const parsed = parseJsonObject(choice?.message?.content ?? "");
-    if (parsed) return parsed as Written;
-    const content = (choice?.message?.content ?? "").trim();
-    lastError = content
-      ? `η απάντηση δεν ήταν JSON (finish_reason: ${choice?.finish_reason ?? "?"}, αρχή: ${content.slice(0, 80)})`
-      : `κενή απάντηση (finish_reason: ${choice?.finish_reason ?? "?"})`;
-  }
-  throw new Error(lastError);
-}
-
-/** Parses a JSON object, also when it is wrapped in ```json fences or text. */
-function parseJsonObject(content: string): Record<string, unknown> | null {
-  const unfenced = content.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
-  const candidates = [unfenced];
-  const first = unfenced.indexOf("{");
-  const last = unfenced.lastIndexOf("}");
-  if (first >= 0 && last > first) candidates.push(unfenced.slice(first, last + 1));
-  for (const candidate of candidates) {
-    try {
-      const value = JSON.parse(candidate);
-      if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
-    } catch {
-      // Try the next candidate.
-    }
-  }
-  return null;
+  return (await deepseekJson(env, system, user)) as Written;
 }
 
 function toPortableText(written: Written) {
@@ -262,17 +181,6 @@ function stripHtml(value: string): string {
     .trim();
 }
 
-async function sanityQuery<T>(token: string, query: string, params: Record<string, string>): Promise<T> {
-  const search = new URLSearchParams({ query, perspective: "raw" });
-  for (const [name, value] of Object.entries(params)) search.set(`$${name}`, JSON.stringify(value));
-  const response = await fetch(
-    `https://${projectId}.api.sanity.io/v${apiVersion}/data/query/${dataset}?${search}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  if (!response.ok) throw new Error(`Sanity query failed ${response.status}`);
-  return ((await response.json()) as { result: T }).result;
-}
-
 function clip(value: string, max: number): string {
   if (value.length <= max) return value;
   const cut = value.slice(0, max);
@@ -282,11 +190,4 @@ function clip(value: string, max: number): string {
 
 function key(): string {
   return crypto.randomUUID().replace(/-/g, "").slice(0, 12);
-}
-
-function json(value: unknown, status = 200): Response {
-  return new Response(JSON.stringify(value), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
-  });
 }

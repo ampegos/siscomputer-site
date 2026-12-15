@@ -5,13 +5,18 @@ interface Props {
 }
 
 const { url, title } = Astro.props;
-const text = `${title} ${url}`;
-const facebook = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-const viber = `viber://forward?text=${encodeURIComponent(text)}`;
-const whatsapp = `https://wa.me/?text=${encodeURIComponent(text)}`;
+// Each button tags the link with where it was shared, so visits can be counted by source.
+const tagged = (source: string) => {
+  const link = new URL(url);
+  link.searchParams.set("utm_source", source);
+  return link.href;
+};
+const facebook = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(tagged("facebook"))}`;
+const viber = `viber://forward?text=${encodeURIComponent(`${title} ${tagged("viber")}`)}`;
+const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${title} ${tagged("whatsapp")}`)}`;
 ---
 
-<div class="post-share" data-share data-url={url} data-title={title}>
+<div class="post-share" data-share data-url={tagged("link")} data-share-url={tagged("share")} data-title={title}>
   <p class="post-share-title" id="share-title">Στείλτε το σε κάποιον</p>
   <div class="post-share-buttons" role="group" aria-labelledby="share-title">
     <button class="share-btn share-native" type="button" data-share-native hidden>Κοινοποίηση</button>
@@ -30,6 +35,7 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(text)}`;
 <script>
   const root = document.querySelector<HTMLElement>("[data-share]");
   const url = root?.dataset.url;
+  const shareUrl = root?.dataset.shareUrl ?? url;
   const title = root?.dataset.title;
   const status = root?.querySelector<HTMLElement>("[data-share-status]");
   const native = root?.querySelector<HTMLButtonElement>("[data-share-native]");
@@ -46,7 +52,7 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(text)}`;
     if (native && typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
       native.hidden = false;
       native.addEventListener("click", () => {
-        navigator.share({ title, url }).catch(() => undefined);
+        navigator.share({ title, url: shareUrl }).catch(() => undefined);
       });
     }
 

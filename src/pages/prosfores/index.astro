@@ -1,4 +1,5 @@
 ---
+import OfferSignup from "../../components/OfferSignup.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import OfferList from "../../components/OfferList.astro";
 import { pages, phoneHref, site } from "../../data/site";
@@ -48,5 +49,7 @@ const offers = await getActiveOffers();
         </div>
       )
     }
+
+    <OfferSignup />
   </div>
 </BaseLayout>

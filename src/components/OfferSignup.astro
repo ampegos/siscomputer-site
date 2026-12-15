@@ -1,0 +1,98 @@
+---
+/**
+ * «Μάθετε πρώτοι τις προσφορές»: email signup through Brevo with double opt-in
+ * (functions/api/subscribe.ts). Built only when PUBLIC_SIGNUP_ENABLED is set,
+ * which the deploy does once the Brevo list and template are configured.
+ */
+const enabled = Boolean(import.meta.env.PUBLIC_SIGNUP_ENABLED);
+---
+
+{
+  enabled && (
+    <section class="offer-signup" aria-labelledby="offer-signup-heading" data-signup>
+      <div class="offer-signup-text">
+        <h2 id="offer-signup-heading">Μάθετε πρώτοι τις προσφορές</h2>
+        <p data-signup-lede>Ένα email όταν βάζουμε νέα προσφορά. Όχι διαφημίσεις τρίτων, διαγραφή με ένα κλικ.</p>
+        <p class="offer-signup-done" data-signup-confirmed hidden role="status">
+          Η εγγραφή σας ολοκληρώθηκε. Θα σας στέλνουμε τις νέες προσφορές.
+        </p>
+      </div>
+      <form class="offer-signup-form" data-signup-form novalidate>
+        <div class="offer-signup-row">
+          <label class="sr-only" for="signup-email">Email</label>
+          <input
+            id="signup-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            inputmode="email"
+            placeholder="Το email σας"
+            required
+          />
+          <button class="btn btn-primary" type="submit">Εγγραφή</button>
+        </div>
+        <label class="offer-signup-consent">
+          <input name="consent" type="checkbox" required />
+          <span>
+            Θέλω να λαμβάνω email με τις προσφορές του SIScomputer. <a href="/aporrito/">Πολιτική απορρήτου</a>
+          </span>
+        </label>
+        <div class="offer-signup-trap" aria-hidden="true">
+          <label for="signup-website">Μην το συμπληρώσετε</label>
+          <input id="signup-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <p class="offer-signup-status" data-signup-status role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  )
+}
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-signup]");
+  const form = root?.querySelector<HTMLFormElement>("[data-signup-form]");
+  const status = root?.querySelector<HTMLElement>("[data-signup-status]");
+
+  // Back from the confirmation link in the email.
+  if (root && new URLSearchParams(location.search).get("egrafi") === "ok") {
+    root.querySelector<HTMLElement>("[data-signup-confirmed]")!.hidden = false;
+    root.querySelector<HTMLElement>("[data-signup-lede]")!.hidden = true;
+    form!.hidden = true;
+    root.scrollIntoView({ block: "center" });
+  }
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const email = String(data.get("email") ?? "").trim();
+    const show = (text: string, error = false) => {
+      status!.textContent = text;
+      status!.classList.toggle("is-error", error);
+    };
+    if (!form.querySelector<HTMLInputElement>("input[name=email]")!.checkValidity() || !email) {
+      show("Γράψτε ένα έγκυρο email, π.χ. onoma@gmail.com.", true);
+      return;
+    }
+    if (!data.get("consent")) {
+      show("Τσεκάρετε ότι συμφωνείτε να λαμβάνετε email με τις προσφορές.", true);
+      return;
+    }
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+    button.disabled = true;
+    show("Αποστολή…");
+    try {
+      const response = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, consent: true, website: data.get("website") }),
+      });
+      const result = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!result.ok) throw new Error(result.error || "Η εγγραφή δεν ολοκληρώθηκε. Δοκιμάστε ξανά σε λίγο.");
+      form.reset();
+      show(`Σας στείλαμε email στο ${email}. Πατήστε τον σύνδεσμο μέσα για να ολοκληρωθεί η εγγραφή.`);
+    } catch (error) {
+      show((error as Error).message, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>

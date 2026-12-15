@@ -6,8 +6,10 @@ import OfferDeadline from "../../components/OfferDeadline.astro";
 import PortableText from "../../components/PortableText.astro";
 import PostCover from "../../components/PostCover.astro";
 import ShareButtons from "../../components/ShareButtons.astro";
+import OfferTracking from "../../components/OfferTracking.astro";
+import OfferSignup from "../../components/OfferSignup.astro";
 import { canonicalUrl, phoneHref, site } from "../../data/site";
-import { getActiveOffers, type Offer } from "../../sanity/offers";
+import { formatPrice, getActiveOffers, type Offer } from "../../sanity/offers";
 
 export async function getStaticPaths() {
   const offers = await getActiveOffers();
@@ -63,11 +65,13 @@ const jsonLd = JSON.stringify({
   title={`${offer.title}: προσφορά | SIScomputer`}
   description={description}
   path={path}
-  image={offer.imageUrl ?? undefined}
-  imageAlt={offer.imageAlt ?? offer.title}
+  image={new URL(`${path}share.png`, site.url).href}
+  imageWidth={1200}
+  imageHeight={630}
+  imageAlt={`${offer.title}: ${formatPrice(offer.price)} στο SIScomputer`}
   extraJsonLd={jsonLd}
 >
-  <article class="page-hero post-article">
+  <article class="page-hero post-article" data-offer-slug={offer.slug} data-offer-view>
     <div class="wrap post-layout">
       <header>
         <p class="post-kicker"><a href="/prosfores/">Προσφορές</a></p>
@@ -93,6 +97,10 @@ const jsonLd = JSON.stringify({
       <ShareButtons url={url} title={offer.title} />
     </div>
   </article>
+  <OfferTracking />
+  <div class="wrap">
+    <OfferSignup />
+  </div>
 
   {
     others.length > 0 && (

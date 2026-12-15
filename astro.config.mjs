@@ -20,7 +20,7 @@ export default defineConfig({
     }),
     react(),
     sitemap({
-      filter: (page) => !page.includes("404") && !page.includes("/studio"),
+      filter: (page) => !page.includes("404") && !page.includes("/studio") && !page.includes("/afisa/"),
     }),
   ],
 });

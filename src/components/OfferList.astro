@@ -1,4 +1,5 @@
 ---
+import OfferTracking from "./OfferTracking.astro";
 import PostCover from "./PostCover.astro";
 import OfferPrice from "./OfferPrice.astro";
 import OfferDeadline from "./OfferDeadline.astro";
@@ -26,10 +27,11 @@ const isRow = (index: number) => listLayout === "rows" || (listLayout === "featu
 const gridCount = listLayout === "featured" ? offers.length - 1 : offers.length;
 ---
 
+<OfferTracking />
 <ul class="offer-list" data-layout={listLayout} data-count={Math.min(gridCount, 3)}>
   {
     offers.map((offer, index) => (
-      <li class:list={["offer", isRow(index) ? "offer-row" : "offer-card", listLayout === "featured" && index === 0 && "offer-featured"]}>
+      <li class:list={["offer", isRow(index) ? "offer-row" : "offer-card", listLayout === "featured" && index === 0 && "offer-featured"]} data-offer-slug={offer.slug}>
         <div class="offer-shelf">
           {offer.imageUrl ? (
             <img
