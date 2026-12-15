@@ -58,14 +58,14 @@ export function OfferStats() {
   const views = stats.views ?? 0;
 
   return (
-    <Stack space={4}>
+    <Stack gap={4}>
       <Flex gap={3} wrap="wrap">
         <Figure value={views} label="προβολές" />
         <Figure value={stats.calls ?? 0} label="πατήματα «Κράτηση»" />
         <Figure value={stats.shares ?? 0} label="κοινοποιήσεις" />
       </Flex>
       {sources.length > 0 && (
-        <Stack space={2}>
+        <Stack gap={2}>
           <Text size={1} weight="semibold">
             Από πού ήρθαν
           </Text>
@@ -89,7 +89,7 @@ export function OfferStats() {
 function Figure({ value, label }: { value: number; label: string }) {
   return (
     <Card padding={3} radius={2} tone="primary" style={{ minWidth: 120 }}>
-      <Stack space={2}>
+      <Stack gap={2}>
         <Text size={4} weight="bold">
           {value.toLocaleString("el-GR")}
         </Text>
