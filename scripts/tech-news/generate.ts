@@ -3,11 +3,16 @@
  *
  * Reads the RSS/Atom feeds in feeds.json, which are of two types: "news" (tech
  * news) and "tips" (how-tos, tricks and hacks for Windows, Linux, Android and
- * iOS). For each slot in feeds.json, DeepSeek picks the most useful stories of
- * that type, avoiding topics written in the last 60 days, and writes an original
- * Greek article from the source's full text (not a translation). Articles are
- * saved in Sanity as drafts: news as «Τεχνολογία», tips as «Συμβουλές». Nothing
- * is published: a person reviews and publishes in Studio.
+ * iOS). For each slot in feeds.json, DeepSeek shortlists stories from all the
+ * titles of that type and then scores the shortlist. The best ones above
+ * minScore are written, one per source, and guides on different platforms. When
+ * a story cannot be read or written, the next in the ranking takes its place.
+ *
+ * Each article is an original Greek text based on the source's full text (not a
+ * translation), saved in Sanity as a draft: news as «Τεχνολογία», tips as
+ * «Συμβουλές». Nothing is published: a person reviews and publishes in Studio.
+ * Every saved story is also kept in the "techNews.log" document, so a draft that
+ * was deleted is not proposed again.
  *
  * Each article also gets a free photo. Candidates come from Pixabay first and
  * then Pexels, and DeepSeek picks the one that fits and describes it in Greek.
@@ -28,6 +33,7 @@
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { XMLParser } from "fast-xml-parser";
+import { deepseekJson } from "../../server/deepseek.ts";
 import { apiVersion, dataset, projectId } from "../../src/sanity/api.ts";
 import { greekSlug } from "../../src/sanity/slug.ts";
 import type { PostKind } from "../../src/sanity/kinds.ts";
@@ -37,6 +43,8 @@ type StoryType = "news" | "tips";
 type Config = {
   slots: { type: StoryType; count: number }[];
   maxAgeDays: Record<StoryType, number>;
+  /** Lowest total score (out of 20) for a story to be written. */
+  minScore: number;
   feeds: { type: StoryType; name: string; url: string }[];
 };
 
@@ -50,6 +58,12 @@ type Candidate = {
   content: string;
   date: Date;
 };
+
+/** A shortlisted story with its total score and the reason, in Greek. */
+type Ranked = { story: Candidate; score: number; platform: string; reason: string };
+
+/** A story already saved as a draft, kept even if the draft is deleted. */
+type LoggedStory = { _key: string; url: string; title: string; date: string };
 
 type Section = {
   heading?: string;
@@ -82,7 +96,13 @@ const providers = {
 } as const;
 
 const kinds: Record<StoryType, PostKind> = { news: "technologia", tips: "symvoules" };
-const MAX_CANDIDATES = 60;
+const SHORTLIST_SIZE = 25;
+const CRITERIA = ["useful", "shop", "greece", "lasting"] as const;
+const MAX_SCORE = CRITERIA.length * 5;
+// The dot in the id keeps the document out of the dataset's public reads.
+const LOG_ID = "techNews.log";
+const LOG_SIZE = 200;
+const MIN_SOURCE_TEXT = 500;
 const RECENT_DAYS = 60;
 const SOURCE_TEXT_LIMIT = 12_000;
 const USER_AGENT = "Mozilla/5.0 (compatible; tech-news-bot/1.0)";
@@ -111,14 +131,17 @@ const sanityHeaders: Record<string, string> = sanityToken
 
 // 1. Collect stories from every feed.
 const collected = (await Promise.all(config.feeds.map(readFeed))).flat();
+if (collected.length === 0) fail("No feed could be read.");
 
-// 2. What is already written: source URLs, slugs, photos, and recent titles.
+// 2. What is already written or was proposed before: source URLs, slugs, photos,
+// and recent titles.
 const recentSince = new Date(Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000).toISOString();
 const existing = await sanityQuery<{
   urls: string[];
   slugs: string[];
   photos: string[];
   recent: string[];
+  log: LoggedStory[] | null;
 }>(
   `{"urls": *[_type == "post" && defined(sourceUrl)].sourceUrl,
     "slugs": *[_type == "post" && defined(slug.current)].slug.current,
@@ -126,62 +149,110 @@ const existing = await sanityQuery<{
       "key": source.name + ":" + source.id
     }.key,
     "recent": *[_type == "post" && kind in ["technologia", "symvoules"] && publishedAt > "${recentSince}"]
-      | order(publishedAt desc).title}`,
+      | order(publishedAt desc).title,
+    "log": *[_id == "${LOG_ID}"][0].stories}`,
 );
-const usedUrls = new Set(existing.urls);
+let log = existing.log ?? [];
+const usedUrls = new Set([...existing.urls, ...log.map((item) => item.url)].map(normalizeUrl));
 const usedSlugs = new Set(existing.slugs);
 const usedPhotos = new Set(existing.photos);
-const recentTitles = [...new Set(existing.recent)];
+const avoidTitles = new Set([
+  ...existing.recent,
+  ...log.filter((item) => item.date > recentSince).map((item) => item.title),
+]);
 
-// 3. Pick stories for each slot.
-const picks: Candidate[] = [];
+// 3. For each slot, rank the stories and write the best ones.
+const usedSources = new Set<string>();
+let written = 0;
+let errors = 0;
+
 for (const slot of config.slots) {
   const since = Date.now() - (config.maxAgeDays[slot.type] ?? 7) * 24 * 60 * 60 * 1000;
   const seen = new Set<string>();
   const candidates = collected
-    .filter((item) => item.type === slot.type)
-    .filter((item) => item.date.getTime() >= since && !usedUrls.has(item.url))
-    .filter((item) => (seen.has(item.url) ? false : (seen.add(item.url), true)))
-    .sort((a, b) => b.date.getTime() - a.date.getTime())
-    .slice(0, MAX_CANDIDATES);
+    .filter((item) => item.type === slot.type && item.date.getTime() >= since)
+    .filter((item) => {
+      const url = normalizeUrl(item.url);
+      if (usedUrls.has(url) || seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    })
+    .sort((a, b) => b.date.getTime() - a.date.getTime());
 
-  console.log(`${slot.type}: ${candidates.length} new candidates.`);
+  console.log(`\n${slot.type}: ${candidates.length} new candidates.`);
   if (candidates.length === 0) continue;
 
-  const avoid = [...recentTitles, ...picks.map((item) => item.title)];
-  const chosen = await pickStories(slot.type, candidates, slot.count, avoid);
-  picks.push(...chosen);
+  let ranking: Ranked[];
+  try {
+    ranking = await rankStories(slot.type, candidates, [...avoidTitles]);
+  } catch (error) {
+    errors += 1;
+    console.warn(`Could not choose ${slot.type} stories: ${(error as Error).message}`);
+    continue;
+  }
+  for (const item of ranking.slice(0, 5)) {
+    console.log(`  ${item.score}/${MAX_SCORE} ${item.story.title} (${item.story.source}, ${item.platform}): ${item.reason}`);
+  }
+
+  const usedPlatforms = new Set<string>();
+  let count = 0;
+  for (const item of ranking) {
+    if (count === slot.count || item.score < config.minScore) break;
+    if (usedSources.has(item.story.source)) continue;
+    if (slot.type === "tips" && usedPlatforms.has(item.platform)) continue;
+
+    try {
+      await createArticle(item);
+    } catch (error) {
+      errors += 1;
+      console.warn(`Skipped "${item.story.title}": ${(error as Error).message}`);
+      continue;
+    }
+    usedSources.add(item.story.source);
+    usedPlatforms.add(item.platform);
+    usedUrls.add(normalizeUrl(item.story.url));
+    avoidTitles.add(item.story.title);
+    count += 1;
+    written += 1;
+  }
+  if (count < slot.count) {
+    console.log(`${slot.type}: ${count} of ${slot.count} written; no other suitable story with at least ${config.minScore}/${MAX_SCORE}.`);
+  }
 }
 
-if (picks.length === 0) {
-  console.log("Nothing new to write.");
-  process.exit(0);
-}
-console.log(`Picked:\n${picks.map((item) => `  - [${item.type}] ${item.title} (${item.source})`).join("\n")}`);
+if (written === 0 && errors > 0) fail("No article was written because of the errors above.");
+if (written === 0) console.log("\nNothing worth writing this time.");
+else console.log(dryRun ? "\nDry run: nothing was saved." : "\nDone. Review the drafts in Studio and publish.");
 
-// 4–6. Write each article and save it as a draft.
-for (const story of picks) {
+/** Writes one article and saves it as a draft. Throws when it cannot be written. */
+async function createArticle({ story, score, reason }: Ranked): Promise<void> {
   const sourceText = await readSourceText(story);
   const draft = await writeArticle(story, sourceText);
   const slug = uniqueSlug(greekSlug(draft.title) || greekSlug(story.title));
-  const chosen = await choosePhoto(draft);
+  const chosen = await choosePhoto(draft).catch((error: Error) => {
+    console.warn(`Photo choice failed, continuing without image: ${error.message}`);
+    return undefined;
+  });
   const mainImage = chosen && !dryRun ? await uploadPhoto(chosen.photo, chosen.alt) : undefined;
   const credited = dryRun ? chosen?.photo : mainImage ? chosen?.photo : undefined;
+  const now = new Date().toISOString();
   const doc = {
     _id: `drafts.${randomUUID()}`,
     _type: "post",
     title: draft.title.trim(),
     slug: { _type: "slug", current: slug },
     kind: kinds[story.type],
-    publishedAt: new Date().toISOString(),
+    publishedAt: now,
     excerpt: clip(draft.excerpt.trim(), 220),
     ...(mainImage ? { mainImage } : {}),
     body: toPortableText(draft, story, credited),
     sourceUrl: story.url,
+    selectionReason: `${score}/${MAX_SCORE} · ${reason}`,
   };
 
   if (dryRun) {
     console.log(`\n=== [${doc.kind}] ${doc.title}\n/${slug}/\n${doc.excerpt}\n`);
+    console.log(`Γιατί επιλέχθηκε: ${doc.selectionReason}`);
     console.log(`Κείμενο πηγής: ${sourceText.length} χαρακτήρες`);
     console.log(
       chosen
@@ -189,14 +260,17 @@ for (const story of picks) {
         : "Εικόνα: καμία\n",
     );
     console.log(plainText(draft, story, credited));
-    continue;
+    return;
   }
 
-  await sanityMutate([{ createIfNotExists: doc }]);
+  // Both in one transaction, so a draft is never saved without its log entry.
+  log = [{ _key: key(), url: story.url, title: story.title, date: now }, ...log].slice(0, LOG_SIZE);
+  await sanityMutate([
+    { createIfNotExists: doc },
+    { createOrReplace: { _id: LOG_ID, _type: "techNewsLog", stories: log } },
+  ]);
   console.log(`Saved draft: [${doc.kind}] ${doc.title}`);
 }
-
-console.log(dryRun ? "\nDry run: nothing was saved." : "\nDone. Review the drafts in Studio and publish.");
 
 // ---------------------------------------------------------------------------
 // Feeds and source text
@@ -243,7 +317,8 @@ async function readFeed(feed: Config["feeds"][number]): Promise<Candidate[]> {
 
 /**
  * Full text of the source article, so DeepSeek writes from facts and not from a
- * short summary: the feed's own content when long enough, else the page.
+ * short summary: the feed's own content when long enough, else the page. Throws
+ * when neither has enough text.
  */
 async function readSourceText(story: Candidate): Promise<string> {
   if (story.content.length >= 1500) return clip(story.content, SOURCE_TEXT_LIMIT);
@@ -254,11 +329,11 @@ async function readSourceText(story: Candidate): Promise<string> {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const pageText = htmlToText(await response.text());
-    if (pageText.length >= 500) return clip(pageText, SOURCE_TEXT_LIMIT);
+    if (pageText.length >= MIN_SOURCE_TEXT) return clip(pageText, SOURCE_TEXT_LIMIT);
     throw new Error("too little text on the page");
   } catch (error) {
-    console.warn(`Using the feed summary for "${story.title}": ${(error as Error).message}`);
-    return story.content || story.summary;
+    if (story.content.length >= MIN_SOURCE_TEXT) return story.content;
+    throw new Error(`source text not available (${(error as Error).message})`);
   }
 }
 
@@ -286,42 +361,69 @@ function htmlToText(html: string): string {
 // ---------------------------------------------------------------------------
 // DeepSeek: picking and writing
 
-async function pickStories(
-  type: StoryType,
-  list: Candidate[],
-  count: number,
-  avoid: string[],
-): Promise<Candidate[]> {
-  const numbered = list
-    .map((item, index) => `[${index}] ${item.source}: ${item.title}\n${clip(item.summary, 300)}`)
-    .join("\n\n");
+/** Shortlists from all the titles, then scores the shortlist. Best first. */
+async function rankStories(type: StoryType, list: Candidate[], avoid: string[]): Promise<Ranked[]> {
   const avoidText = avoid.length > 0
-    ? `\n\nAlready written recently (do NOT pick the same or a very similar topic):\n${avoid.map((title) => `- ${title}`).join("\n")}`
+    ? `\n\nAlready written or proposed recently (do NOT choose the same or a very similar topic):\n${avoid.map((title) => `- ${title}`).join("\n")}`
     : "";
+  const shop = "the blog of SIScomputer, a computer shop in Greece that sells and repairs PCs, laptops, phones and peripherals";
+  const wanted = type === "news"
+    ? `You choose tech news for ${shop}.
+Wanted: stories useful or interesting to its everyday customers: new hardware, prices, security warnings and scams, Windows/Android/iPhone updates.
+Not wanted: pure business news (funding, lawsuits, layoffs), deals and sales, politics, very niche topics, and temporary problems such as service outages that will be over in a few days.`
+    : `You choose practical guides for ${shop}.
+Wanted: articles that teach an everyday user something they can do themselves: how-tos, tricks, hidden settings, keyboard shortcuts, fixes for common problems, ways to speed up, secure or back up a device.
+Not wanted: product reviews, buying guides, deals, news, opinion pieces, and anything for developers or system administrators.`;
 
-  const instructions = type === "news"
-    ? `You choose tech news for the blog of SIScomputer, a computer shop in Greece that sells and repairs PCs, laptops, phones and peripherals.
-Pick the ${count} stories most useful or interesting to its everyday customers: new hardware, prices, security warnings and scams, Windows/Android/iPhone updates.
-Avoid pure business news (funding, lawsuits, layoffs), deals and sales, politics and very niche topics. Prefer stories on different subjects.`
-    : `You choose practical guides for the blog of SIScomputer, a computer shop in Greece that sells and repairs PCs, laptops, phones and peripherals.
-Pick the ${count} articles that teach an everyday user something they can do themselves: how-tos, tricks, hidden settings, keyboard shortcuts, fixes for common problems, ways to speed up, secure or back up a device.
-Avoid product reviews, buying guides, deals, news, opinion pieces, and anything for developers or system administrators.
-The picks must be about DIFFERENT platforms (Windows, Android, iPhone/iOS, Linux, or general) and, when possible, a platform not covered by the recent articles below.`;
+  let shortlist = list;
+  if (list.length > SHORTLIST_SIZE) {
+    const titles = list
+      .map((item, index) => `[${index}] ${item.date.toISOString().slice(0, 10)} ${item.source}: ${clip(item.title, 160)}`)
+      .join("\n");
+    const result = await askDeepseek<{ picks: number[] }>(
+      `${wanted}
+From the titles below choose the ${SHORTLIST_SIZE} most promising, on different subjects and platforms and from different sources. Judge by the subject, not by the position in the list or by how recent it is.
+Reply only with JSON, for example: {"picks": [3, 17, 42]}`,
+      `${titles}${avoidText}`,
+    );
+    shortlist = [...new Set(asArray(result.picks))]
+      .filter((index) => Number.isInteger(index) && list[index])
+      .slice(0, SHORTLIST_SIZE)
+      .map((index) => list[index]);
+    if (shortlist.length === 0) throw new Error("DeepSeek shortlisted no stories");
+  }
 
-  const result = await deepseek<{ picks: { index: number; platform?: string }[] }>(
-    `${instructions}
-Reply only with JSON, for example: {"picks": [{"index": 3, "platform": "windows"}, {"index": 17, "platform": "android"}]}`,
-    `${numbered}${avoidText}`,
+  const details = shortlist
+    .map((item, index) => `[${index}] ${item.source}: ${item.title}\n${clip(item.summary, 400)}`)
+    .join("\n\n");
+  const result = await askDeepseek<{ scores: Record<string, unknown>[] }>(
+    `${wanted}
+Score EVERY story below from 0 to 5 on each of these:
+- "useful": how much it helps or interests an everyday customer;
+- "shop": how close it is to what the shop sells, repairs or is asked about;
+- "greece": whether it applies in Greece (product or feature available there, not tied to US stores, carriers or laws);
+- "lasting": whether it will still be true and useful in two weeks.
+Be strict: 3 is average and 5 is rare. A story that is not wanted, or on the same topic as one already written, gets 0 in "useful" and "shop".
+"platform" is the main one it is about: "windows", "android", "ios", "mac", "linux" or "general".
+"reason" is one short sentence in Greek (max 120 characters) saying why it suits the shop's customers or not.
+Reply only with JSON, for example: {"scores": [{"index": 0, "useful": 4, "shop": 3, "greece": 5, "lasting": 4, "platform": "windows", "reason": "Λύνει ένα συχνό πρόβλημα χώρου στον δίσκο."}]}`,
+    `${details}${avoidText}`,
+    8000,
   );
 
-  const picked = (result.picks ?? [])
-    .filter((pick) => Number.isInteger(pick?.index) && list[pick.index])
-    .map((pick) => {
-      console.log(`  ${type} pick: ${list[pick.index].title}${pick.platform ? ` [${pick.platform}]` : ""}`);
-      return list[pick.index];
+  const scored = new Map<number, Ranked>();
+  for (const item of asArray(result.scores)) {
+    const index = item?.index;
+    if (typeof index !== "number" || !shortlist[index] || scored.has(index)) continue;
+    scored.set(index, {
+      story: shortlist[index],
+      score: CRITERIA.reduce((sum, name) => sum + Math.min(5, Math.max(0, Number(item[name]) || 0)), 0),
+      platform: String(item.platform || "general").toLowerCase(),
+      reason: clip(String(item.reason ?? "").trim(), 200),
     });
-  if (picked.length === 0) console.warn(`DeepSeek picked no ${type} stories.`);
-  return [...new Set(picked)].slice(0, count);
+  }
+  if (scored.size === 0) throw new Error("DeepSeek scored no stories");
+  return [...scored.values()].sort((a, b) => b.score - a.score);
 }
 
 function commonRules(): string {
@@ -378,42 +480,20 @@ Reply only with JSON in this shape:
 }
 
 async function writeArticle(story: Candidate, sourceText: string): Promise<Draft> {
-  const draft = await deepseek<Draft>(
+  const draft = await askDeepseek<Draft>(
     story.type === "tips" ? tipsPrompt() : newsPrompt(),
     `Source: ${story.source}\nTitle: ${story.title}\nURL: ${story.url}\n\nSource text:\n${sourceText}`,
   );
 
   if (!draft.title || !draft.excerpt || !Array.isArray(draft.sections) || draft.sections.length === 0) {
-    fail(`DeepSeek returned an incomplete article for: ${story.title}`);
+    throw new Error("DeepSeek returned an incomplete article");
   }
   return draft;
 }
 
-async function deepseek<T>(system: string, user: string): Promise<T> {
-  const response = await fetch("https://api.deepseek.com/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${deepseekKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      response_format: { type: "json_object" },
-      max_tokens: 6000,
-    }),
-    signal: AbortSignal.timeout(180_000),
-  });
-  if (!response.ok) fail(`DeepSeek error ${response.status}: ${await response.text()}`);
-
-  const data = await response.json();
-  const content: string = data?.choices?.[0]?.message?.content ?? "";
-  if (!content.trim()) fail(`DeepSeek returned an empty reply (finish_reason: ${data?.choices?.[0]?.finish_reason}).`);
-  try {
-    return JSON.parse(content) as T;
-  } catch {
-    fail(`DeepSeek reply was not valid JSON:\n${content.slice(0, 500)}`);
-  }
+async function askDeepseek<T>(system: string, user: string, maxTokens?: number): Promise<T> {
+  const env = { DEEPSEEK_API_KEY: deepseekKey, DEEPSEEK_MODEL: model };
+  return (await deepseekJson(env, system, user, maxTokens)) as T;
 }
 
 // ---------------------------------------------------------------------------
@@ -473,7 +553,7 @@ async function pickPhoto(
   strict: boolean,
 ): Promise<{ photo: Photo; alt: string } | undefined> {
   const list = options.map((photo, index) => `[${index}] ${photo.tags}`).join("\n");
-  const result = await deepseek<{ pick: number | null; alt?: string }>(
+  const result = await askDeepseek<{ pick: number | null; alt?: string }>(
     `You choose the main photo for a Greek tech article. Each photo is described only by its tags.
 Pick the photo whose tags best match the article's subject and would look right at the top of it.
 ${strict
@@ -673,6 +753,20 @@ function uniqueSlug(base: string): string {
   for (let n = 2; usedSlugs.has(slug); n += 1) slug = `${base}-${n}`;
   usedSlugs.add(slug);
   return slug;
+}
+
+/** The URL without tracking parameters, hash and final slash, for comparisons. */
+function normalizeUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    url.hash = "";
+    for (const name of [...url.searchParams.keys()]) {
+      if (name.toLowerCase().startsWith("utm_")) url.searchParams.delete(name);
+    }
+    return url.href.replace(/\/(?=$|\?)/, "");
+  } catch {
+    return value;
+  }
 }
 
 function atomLink(link: unknown): string {

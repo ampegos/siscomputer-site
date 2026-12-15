@@ -4,6 +4,7 @@
     { "type": "tips", "count": 2 }
   ],
   "maxAgeDays": { "news": 7, "tips": 30 },
+  "minScore": 13,
   "feeds": [
     { "type": "news", "name": "The Verge", "url": "https://www.theverge.com/rss/index.xml" },
     { "type": "news", "name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/index" },
@@ -13,7 +14,14 @@
     { "type": "news", "name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/feed/" },
 
     { "type": "tips", "name": "How-To Geek", "url": "https://www.howtogeek.com/feed/" },
+    { "type": "tips", "name": "How-To Geek", "url": "https://www.howtogeek.com/feed/category/windows/" },
+    { "type": "tips", "name": "How-To Geek", "url": "https://www.howtogeek.com/feed/category/android/" },
+    { "type": "tips", "name": "How-To Geek", "url": "https://www.howtogeek.com/feed/category/linux/" },
+    { "type": "tips", "name": "How-To Geek", "url": "https://www.howtogeek.com/feed/category/cybersecurity/" },
     { "type": "tips", "name": "MakeUseOf", "url": "https://www.makeuseof.com/feed/" },
+    { "type": "tips", "name": "MakeUseOf", "url": "https://www.makeuseof.com/feed/category/windows/" },
+    { "type": "tips", "name": "MakeUseOf", "url": "https://www.makeuseof.com/feed/category/security/" },
+    { "type": "tips", "name": "MakeUseOf", "url": "https://www.makeuseof.com/feed/category/technology-explained/" },
     { "type": "tips", "name": "Lifehacker", "url": "https://lifehacker.com/feed/rss" },
     { "type": "tips", "name": "ZDNet", "url": "https://www.zdnet.com/topic/how-to/rss.xml" },
     { "type": "tips", "name": "PCWorld", "url": "https://www.pcworld.com/feed" },

@@ -106,7 +106,11 @@ Every Monday the `Weekly tech news drafts` workflow writes 1 tech news article a
 How it chooses and writes:
 
 - The feeds in `scripts/tech-news/feeds.json` are of type `news` or `tips`. `slots` says how many articles of each type to write; `maxAgeDays` how old a story may be (7 days for news, 30 for guides).
-- DeepSeek picks the most useful stories of each type. It is given the titles of the last 60 days' articles so it does not repeat a topic, and the guides of one run cover different platforms.
+- DeepSeek first reads the titles of all the stories in that period and shortlists 25 per type. It then scores each from 0 to 5 on four things: useful to an everyday customer, close to what the shop sells or repairs, applies in Greece, still true in two weeks.
+- The best scores are written, if they reach `minScore` (13 out of 20). When nothing does, fewer articles are written. Each run uses a source once, and its guides cover different platforms. Raise `minScore` to be stricter.
+- The score and the reason are in the draft's read-only field «Γιατί επιλέχθηκε (αυτόματο)», and the top 5 of each type in the workflow's log.
+- When a source cannot be read or the writing fails, the next story in the ranking takes its place. If errors leave the run with no article at all, the workflow fails.
+- DeepSeek is given the titles of the last 60 days' articles and proposals, so it does not repeat a topic.
 - It writes from the source's full text (the feed's content or the page), in its own words, not as a translation. Guides have numbered steps, «Προσοχή» and «Χρήσιμο να ξέρετε».
 - The photo: DeepSeek suggests searches for what the photo should show, the script gathers candidates from Pixabay (and Pexels), and DeepSeek picks the one that fits and writes its Greek alt text from the photo's tags.
 
@@ -120,7 +124,7 @@ One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 - Secret `PEXELS_API_KEY` (optional): a Pexels key, used when Pixabay has no key or finds nothing.
 - Variable `DEEPSEEK_MODEL` (optional): another DeepSeek model, default `deepseek-flash`.
 
-A story is never written twice: each draft keeps its source in the read-only field «Πηγή (αυτόματο)».
+A story is never written twice: each draft keeps its source in the read-only field «Πηγή (αυτόματο)», and the last 200 stories are also kept in the private Sanity document `techNews.log`, so a draft you delete is not proposed again.
 
 Run it by hand from Actions → Weekly tech news drafts → Run workflow (tick the box for a dry run), or locally:
 
