@@ -29,6 +29,19 @@ interface Props {
 const { offer, others } = Astro.props;
 const path = `/prosfores/${offer.slug}/`;
 const url = canonicalUrl(path);
+// Facebook and Viber keep a link's picture by its address, so the address
+// changes whenever what the picture shows changes.
+const shareImage = new URL(`${path}share.png`, site.url);
+shareImage.searchParams.set(
+  "v",
+  fingerprint([offer.title, offer.imageUrl, offer.price, offer.oldPrice, offer.validUntil, offer.note].join("|")),
+);
+
+function fingerprint(value: string): string {
+  let hash = 5381;
+  for (const char of value) hash = ((hash * 33) ^ char.codePointAt(0)!) >>> 0;
+  return hash.toString(36);
+}
 const description =
   offer.description ?? `${offer.title} σε προσφορά στο SIScomputer, ${site.street}, ${site.locality}.`;
 
@@ -65,7 +78,7 @@ const jsonLd = JSON.stringify({
   title={`${offer.title}: προσφορά | SIScomputer`}
   description={description}
   path={path}
-  image={new URL(`${path}share.png`, site.url).href}
+  image={shareImage.href}
   imageWidth={1200}
   imageHeight={630}
   imageAlt={`${offer.title}: ${formatPrice(offer.price)} στο SIScomputer`}
