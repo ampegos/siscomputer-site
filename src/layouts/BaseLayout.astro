@@ -12,13 +12,27 @@ interface Props {
   noindex?: boolean;
   image?: string;
   imageAlt?: string;
+  /** Pixel size of `image`, when known; social sites lay out the card sooner with it. */
+  imageWidth?: number;
+  imageHeight?: number;
   extraJsonLd?: string;
   prevPath?: string;
   nextPath?: string;
 }
 
-const { title, description, path, noindex = false, image, imageAlt, extraJsonLd, prevPath, nextPath } =
-  Astro.props;
+const {
+  title,
+  description,
+  path,
+  noindex = false,
+  image,
+  imageAlt,
+  imageWidth,
+  imageHeight,
+  extraJsonLd,
+  prevPath,
+  nextPath,
+} = Astro.props;
 const canonical = canonicalUrl(path);
 const ogImage = image ?? new URL("/og.png", site.url).href;
 const ogImageAlt = imageAlt ?? "SIScomputer, Πλατεία Ελευθερίας 23, Σιδηρόκαστρο";
@@ -54,8 +68,8 @@ const jsonLd = businessJsonLd();
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     {image ? null : <meta property="og:image:type" content="image/png" />}
-    {image ? null : <meta property="og:image:width" content="1200" />}
-    {image ? null : <meta property="og:image:height" content="630" />}
+    {image ? imageWidth && <meta property="og:image:width" content={String(imageWidth)} /> : <meta property="og:image:width" content="1200" />}
+    {image ? imageHeight && <meta property="og:image:height" content={String(imageHeight)} /> : <meta property="og:image:height" content="630" />}
     <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />

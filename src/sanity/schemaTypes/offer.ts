@@ -1,6 +1,7 @@
 import { defineField, defineType } from "sanity";
 import { greekSlug } from "../slug";
 import { textBlock } from "./textBlock";
+import { OfferStats } from "../components/OfferStats";
 
 const euro = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
 
@@ -127,6 +128,15 @@ export const offerType = defineType({
       title: "Σειρά",
       type: "number",
       description: "Μικρότερος αριθμός = πιο μπροστά. Αφήστε κενό για ταξινόμηση κατά ημερομηνία.",
+    }),
+    defineField({
+      // Shows the counts from offerStats.<id>; this field itself never holds a value.
+      name: "performance",
+      title: "Απόδοση",
+      type: "string",
+      readOnly: true,
+      description: "Προβολές, πατήματα «Κράτηση» και κοινοποιήσεις από το site.",
+      components: { input: OfferStats },
     }),
   ],
   orderings: [

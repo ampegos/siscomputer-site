@@ -1,8 +1,10 @@
 import { defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
 import { aiDescriptionAction } from "./src/sanity/actions/aiDescription";
+import { promoKitAction } from "./src/sanity/actions/promoKit";
 import { dataset, projectId } from "./src/sanity/api";
 import { offerType } from "./src/sanity/schemaTypes/offer";
+import { offerStatsType } from "./src/sanity/schemaTypes/offerStats";
 import { postType } from "./src/sanity/schemaTypes/post";
 
 export default defineConfig({
@@ -22,10 +24,10 @@ export default defineConfig({
     }),
   ],
   schema: {
-    types: [postType, offerType],
+    types: [postType, offerType, offerStatsType],
   },
   document: {
     actions: (previous, context) =>
-      context.schemaType === "offer" ? [...previous, aiDescriptionAction] : previous,
+      context.schemaType === "offer" ? [...previous, aiDescriptionAction, promoKitAction] : previous,
   },
 });

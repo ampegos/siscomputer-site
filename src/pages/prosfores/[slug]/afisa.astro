@@ -1,0 +1,59 @@
+---
+/**
+ * A4 window poster for one offer: photo, price tag, savings, end date and a QR
+ * code to the offer's page, tagged so visits from the poster can be counted.
+ * Not linked from the site; the «Κιτ προώθησης» in Studio links here.
+ */
+import QRCode from "qrcode";
+import PrintLayout from "../../../layouts/PrintLayout.astro";
+import OfferPrice from "../../../components/OfferPrice.astro";
+import { canonicalUrl, site } from "../../../data/site";
+import { formatOfferDate, getActiveOffers, type Offer } from "../../../sanity/offers";
+
+export async function getStaticPaths() {
+  const offers = await getActiveOffers();
+  return offers.filter((offer) => offer.slug).map((offer) => ({ params: { slug: offer.slug }, props: { offer } }));
+}
+
+interface Props {
+  offer: Offer;
+}
+
+const { offer } = Astro.props;
+const target = `${canonicalUrl(`/prosfores/${offer.slug}/`)}?utm_source=afisa`;
+const qr = await QRCode.toString(target, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#16230f", light: "#0000" } });
+const until = offer.validUntil
+  ? `Ισχύει έως ${formatOfferDate(offer.validUntil)}`
+  : (offer.note ?? "Έως εξαντλήσεως αποθέματος");
+---
+
+<PrintLayout title={`Αφίσα: ${offer.title}`}>
+  <div class="poster-tools">
+    <button class="btn btn-primary" type="button" data-print>Εκτύπωση</button>
+    <p>Τυπώνεται σε μία σελίδα A4. Στις ρυθμίσεις εκτύπωσης ενεργοποιήστε τα «Γραφικά φόντου» για να βγει το πράσινο.</p>
+  </div>
+
+  <article class="poster">
+    <img class="poster-logo" src="/logo.svg" alt={site.name} width="501" height="104" />
+    <h1 class="poster-title">{offer.title}</h1>
+    <div class="poster-shelf">
+      {offer.imageUrl && <img src={offer.imageUrl} alt={offer.imageAlt ?? ""} />}
+    </div>
+    <div class="poster-price">
+      <OfferPrice offer={offer} size="large" />
+      <p class="poster-until">{until}</p>
+    </div>
+    <footer class="poster-foot">
+      <div class="poster-qr" set:html={qr} aria-label="QR code για τη σελίδα της προσφοράς" role="img" />
+      <div>
+        <p class="poster-scan">Σκανάρετε για λεπτομέρειες</p>
+        <p class="poster-call">Κράτηση: {site.phoneDisplay}</p>
+        <p>{site.street}, {site.locality}</p>
+      </div>
+    </footer>
+  </article>
+
+  <script>
+    document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+  </script>
+</PrintLayout>

@@ -1,0 +1,52 @@
+---
+/**
+ * Counts offer views, «Κράτηση» calls and shares for the Studio's «Απόδοση»
+ * panel (functions/api/track.ts). Sends only the offer, the event and where
+ * the visitor came from: no cookies, nothing about the visitor. Astro adds
+ * this script once per page however many times the component is used.
+ */
+---
+
+<script>
+  type OfferEvent = "view" | "call" | "share";
+
+  function send(slug: string | undefined, event: OfferEvent, source?: string) {
+    if (!slug) return;
+    const body = JSON.stringify({ slug, event, source });
+    const sent = navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }));
+    if (!sent) void fetch("/api/track", { method: "POST", body, keepalive: true }).catch(() => undefined);
+  }
+
+  /** Where the visitor came from: the link's tag, else the referring site, else «direct». */
+  function source(): string {
+    const url = new URL(location.href);
+    const tagged = url.searchParams.get("utm_source");
+    if (tagged) {
+      // Drop the tag from the address bar, so a link copied from here is not counted twice as the same source.
+      url.searchParams.delete("utm_source");
+      history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+      return tagged;
+    }
+    try {
+      const from = new URL(document.referrer);
+      if (from.host === location.host) return "site";
+      if (/(^|\.)google\./.test(from.hostname)) return "google";
+      if (/(^|\.)(facebook|fb)\.com$/.test(from.hostname)) return "facebook";
+      return "other";
+    } catch {
+      return "direct";
+    }
+  }
+
+  const viewed = document.querySelector<HTMLElement>("[data-offer-view]");
+  if (viewed) send(viewed.dataset.offerSlug, "view", source());
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("[data-call-cta]")) {
+      send(target.closest<HTMLElement>("[data-offer-slug]")?.dataset.offerSlug, "call");
+    } else if (target?.closest("[data-share] .share-btn")) {
+      send(viewed?.dataset.offerSlug, "share");
+    }
+  });
+</script>

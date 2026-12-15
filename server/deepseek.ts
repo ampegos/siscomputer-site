@@ -1,0 +1,60 @@
+/** DeepSeek chat calls that must answer with one JSON object. */
+
+export type DeepSeekEnv = { DEEPSEEK_API_KEY?: string; DEEPSEEK_MODEL?: string };
+
+export async function deepseekJson(
+  env: DeepSeekEnv,
+  system: string,
+  user: string,
+  maxTokens = 6000,
+): Promise<Record<string, unknown>> {
+  // One retry: a reply can come back cut off or wrapped in a code fence.
+  let lastError = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: env.DEEPSEEK_MODEL || "deepseek-flash",
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        response_format: { type: "json_object" },
+        // Greek text uses many tokens; a low limit cuts the JSON in half.
+        max_tokens: maxTokens,
+      }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!response.ok) throw new Error(`σφάλμα ${response.status} ${(await response.text()).slice(0, 200)}`);
+    const data = (await response.json()) as {
+      choices?: { message?: { content?: string }; finish_reason?: string }[];
+    };
+    const choice = data.choices?.[0];
+    const parsed = parseJsonObject(choice?.message?.content ?? "");
+    if (parsed) return parsed;
+    const content = (choice?.message?.content ?? "").trim();
+    lastError = content
+      ? `η απάντηση δεν ήταν JSON (finish_reason: ${choice?.finish_reason ?? "?"}, αρχή: ${content.slice(0, 80)})`
+      : `κενή απάντηση (finish_reason: ${choice?.finish_reason ?? "?"})`;
+  }
+  throw new Error(lastError);
+}
+
+/** Parses a JSON object, also when it is wrapped in ```json fences or text. */
+export function parseJsonObject(content: string): Record<string, unknown> | null {
+  const unfenced = content.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+  const candidates = [unfenced];
+  const first = unfenced.indexOf("{");
+  const last = unfenced.lastIndexOf("}");
+  if (first >= 0 && last > first) candidates.push(unfenced.slice(first, last + 1));
+  for (const candidate of candidates) {
+    try {
+      const value = JSON.parse(candidate);
+      if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return null;
+}

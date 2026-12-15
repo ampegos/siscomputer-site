@@ -354,11 +354,19 @@ main {
 }
 
 .legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
   margin-top: 1.5rem;
   padding-top: 1rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.95rem;
+}
+
+.legal a {
+  color: inherit;
 }
 
 .callbar {
@@ -2062,4 +2070,253 @@ main {
   a {
     color: black;
   }
+}
+
+/* Window poster (/prosfores/<slug>/afisa/): one A4 page, printed from the browser. */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+.print-body {
+  background: #e9ece4;
+}
+
+.poster-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  width: min(100% - 2rem, 210mm);
+  margin: 1.5rem auto 1rem;
+  color: var(--muted);
+}
+
+.poster-tools p {
+  flex: 1 1 18rem;
+  font-size: 0.95rem;
+}
+
+.poster {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  gap: 7mm;
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto 2rem;
+  padding: 14mm 16mm 12mm;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.poster-logo {
+  width: 52mm;
+  height: auto;
+}
+
+.poster-title {
+  font-size: 15mm;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.poster-shelf {
+  position: relative;
+  min-height: 0;
+  background: #fff;
+  border: 0.5mm solid var(--line);
+  border-radius: 5mm;
+}
+
+/* Positioned so a tall photo cannot stretch the row past the page. */
+.poster-shelf img {
+  position: absolute;
+  inset: 6mm;
+  width: calc(100% - 12mm);
+  height: calc(100% - 12mm);
+  object-fit: contain;
+}
+
+.poster-price {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8mm;
+  margin-top: -22mm;
+  padding-right: 4mm;
+  flex-direction: row-reverse;
+}
+
+.poster-price .offer-tag {
+  font-size: 2.1em;
+}
+
+.poster-price .offer-tag-large .offer-tag-whole {
+  font-size: 34mm;
+}
+
+.poster-price .offer-tag-large .offer-tag-cents {
+  font-size: 12mm;
+}
+
+.poster-price .offer-tag-large .offer-tag-was {
+  font-size: 6mm;
+}
+
+.poster-price .offer-tag-large .offer-stub {
+  font-size: 7mm;
+}
+
+.poster-until {
+  font-size: 7mm;
+  font-weight: 700;
+}
+
+.poster-foot {
+  display: flex;
+  align-items: center;
+  gap: 7mm;
+  padding-top: 6mm;
+  border-top: 0.6mm solid var(--ink);
+  font-size: 5mm;
+  line-height: 1.35;
+}
+
+.poster-qr {
+  flex: none;
+  width: 34mm;
+  height: 34mm;
+}
+
+.poster-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.poster-scan {
+  color: var(--muted);
+}
+
+.poster-call {
+  font-size: 7.5mm;
+  font-weight: 800;
+}
+
+@media print {
+  .print-body {
+    background: none;
+  }
+
+  .poster-tools {
+    display: none;
+  }
+
+  .poster {
+    margin: 0;
+  }
+}
+
+/* «Μάθετε πρώτοι τις προσφορές»: email signup under the offers. */
+.offer-signup {
+  display: grid;
+  gap: 1.25rem 2.5rem;
+  margin-block: 2.5rem 3rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+}
+
+@media (min-width: 860px) {
+  .offer-signup {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: center;
+  }
+}
+
+.offer-signup h2 {
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  line-height: 1.15;
+}
+
+.offer-signup-text p {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  max-width: 40ch;
+}
+
+.offer-signup-text .offer-signup-done {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.offer-signup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.offer-signup-row input {
+  flex: 1 1 14rem;
+  min-height: 3rem;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.offer-signup-row input:focus-visible {
+  border-color: var(--ink);
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.offer-signup-row .btn {
+  flex: none;
+}
+
+.offer-signup-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.offer-signup-consent input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.2rem;
+  accent-color: var(--ink);
+}
+
+.offer-signup-consent a {
+  color: var(--ink);
+}
+
+.offer-signup-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.offer-signup-status:not(:empty) {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.offer-signup-status.is-error {
+  color: #b8321a;
 }
