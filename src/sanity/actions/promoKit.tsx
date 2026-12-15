@@ -91,13 +91,13 @@ export const promoKitAction: DocumentActionComponent = (props) => {
           header: "Κιτ προώθησης",
           onClose: () => setOpen(false),
           content: (
-            <Stack space={4}>
+            <Stack gap={4}>
               <Text size={1} muted>
                 Οι εικόνες και η αφίσα δείχνουν την προσφορά όπως είναι δημοσιευμένη. Μετά από αλλαγή και
                 Publish, ενημερώνονται σε λίγα λεπτά.
               </Text>
 
-              <Stack space={3}>
+              <Stack gap={3}>
                 <Text weight="semibold">Post για Facebook</Text>
                 {kit.post ? (
                   <>
@@ -124,7 +124,7 @@ export const promoKitAction: DocumentActionComponent = (props) => {
                 {copied === "post" && <Text size={1}>Το κείμενο αντιγράφηκε.</Text>}
               </Stack>
 
-              <Stack space={3}>
+              <Stack gap={3}>
                 <Text weight="semibold">Εικόνες και αφίσα</Text>
                 {links.map((link) => (
                   <Text key={link.href} size={1}>
@@ -135,7 +135,7 @@ export const promoKitAction: DocumentActionComponent = (props) => {
                 ))}
               </Stack>
 
-              <Stack space={3}>
+              <Stack gap={3}>
                 <Text weight="semibold">Σύνδεσμος για Facebook</Text>
                 <Text size={1} muted>
                   Με αυτόν τον σύνδεσμο το Studio μετρά πόσοι ήρθαν από το post σας.
