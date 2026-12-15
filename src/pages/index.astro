@@ -1,17 +1,26 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import DoorSign from "../components/DoorSign.astro";
+import ShopWindow from "../components/ShopWindow.astro";
 import Team from "../components/Team.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
 import PostList from "../components/PostList.astro";
 import OfferList from "../components/OfferList.astro";
 import { mapsEmbedUrl, mapsUrl, pages, phoneHref, services, site } from "../data/site";
+import { formatReadingTime } from "../lib/text";
+import { newsKindPath } from "../sanity/pagination";
 import { getPostSummaries } from "../sanity/posts";
 import { getActiveOffers } from "../sanity/offers";
 
-const latestPosts = (await getPostSummaries()).slice(0, 3);
+const posts = await getPostSummaries();
 const offers = await getActiveOffers();
-const homeOffers = offers.slice(0, 4);
+// The hero shows the top offer (or, with none running, the newest article) and two guides.
+// The sections below leave out whatever the hero already shows.
+const windowOffer = offers[0];
+const windowPost = windowOffer ? undefined : posts[0];
+const heroGuides = posts.filter((post) => post.kind === "symvoules" && post !== windowPost).slice(0, 2);
+const moreOffers = offers.slice(1, 4);
+const latestPosts = posts.filter((post) => post !== windowPost && !heroGuides.includes(post)).slice(0, 3);
 const postOffice = services.find((service) => service.id === "taxydromeio");
 const indexOrder = ["episkeves", "ypologistes", "kinita", "epicheiriseis", "ektyposeis", "diktyosi"];
 const indexedServices = indexOrder
@@ -23,32 +32,53 @@ const indexedServices = indexOrder
   <section class="home-hero" aria-labelledby="home-title">
     <div class="wrap home-hero-grid">
       <div class="home-hero-copy">
-        <h1 id="home-title">Υπολογιστές, κινητά, επισκευές και το ταχυδρομείο, στην Πλατεία Ελευθερίας.</h1>
+        <h1 id="home-title">Υπολογιστές, κινητά και επισκευές στο Σιδηρόκαστρο</h1>
         <p class="home-lede">
-          Laptop και αξεσουάρ, service για υπολογιστές και κινητά, εκτυπώσεις, δικτύωση και
-          πληροφορική για επιχειρήσεις, στο κέντρο του Σιδηροκάστρου.
+          Φέρτε μας τη συσκευή που χάλασε ή διαλέξτε την επόμενη. Στον ίδιο χώρο, στην Πλατεία
+          Ελευθερίας, είναι και το ταχυδρομείο.
         </p>
+        <div class="actions home-actions">
+          <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+          <a class="btn btn-ghost" href={mapsUrl} rel="noopener noreferrer" target="_blank">
+            <span>Οδηγίες<span class="home-map-where"> στον χάρτη</span></span>
+            <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+          </a>
+        </div>
+        <DoorSign compact />
       </div>
-      <DoorSign />
-      <div class="actions home-actions">
-        <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
-        <a class="btn btn-ghost" href={mapsUrl} rel="noopener noreferrer" target="_blank">
-          Οδηγίες στον χάρτη
-          <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
-        </a>
-      </div>
+      <ShopWindow offer={windowOffer} post={windowPost} />
     </div>
+    {
+      heroGuides.length > 0 && (
+        <div class="wrap">
+          <nav class="home-guides" aria-labelledby="guides-heading">
+            <div class="home-guides-head">
+              <h2 id="guides-heading">Κάντε το μόνοι σας</h2>
+              <a href={newsKindPath("symvoules")}>Όλες οι συμβουλές</a>
+            </div>
+            <ul>
+              {heroGuides.map((guide) => (
+                <li>
+                  <a href={`/nea/${guide.slug}/`}>{guide.title}</a>
+                  <span>{formatReadingTime(guide.readingMinutes)}</span>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      )
+    }
   </section>
 
   {
-    homeOffers.length > 0 && (
+    moreOffers.length > 0 && (
       <section class="page-section home-offers" aria-labelledby="offers-heading">
         <div class="wrap">
           <div class="section-title">
-            <h2 id="offers-heading">Προσφορές</h2>
-            <a href="/prosfores/">{offers.length > homeOffers.length ? `Όλες οι προσφορές (${offers.length})` : "Όλες οι προσφορές"}</a>
+            <h2 id="offers-heading">Κι άλλες προσφορές</h2>
+            <a href="/prosfores/">Όλες οι προσφορές ({offers.length})</a>
           </div>
-          <OfferList offers={homeOffers} headingLevel="h3" layout="featured" />
+          <OfferList offers={moreOffers} headingLevel="h3" />
         </div>
       </section>
     )
@@ -117,7 +147,7 @@ const indexedServices = indexOrder
 
   <section class="page-section home-visit" aria-labelledby="visit-heading">
     <div class="wrap visit-grid">
-      <div>
+      <div class="visit-details">
         <h2 id="visit-heading">Πώς θα μας βρείτε</h2>
         <address class="visit-address">
           {site.street}<br />
@@ -127,6 +157,9 @@ const indexedServices = indexOrder
           Οδηγίες στον χάρτη
           <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
         </a>
+        <div class="visit-hours" id="orario">
+          <DoorSign />
+        </div>
       </div>
       <iframe
         class="visit-map"

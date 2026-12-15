@@ -1080,7 +1080,7 @@ main {
 /* ---------- Home page ---------- */
 
 .home-hero {
-  padding-block: clamp(2.25rem, 6vw, 5rem) clamp(2.5rem, 5vw, 4rem);
+  padding-block: clamp(1.75rem, 4vw, 3.25rem) clamp(2.25rem, 4vw, 3.25rem);
 }
 
 .home-hero-grid {
@@ -1089,7 +1089,7 @@ main {
 }
 
 .home-hero-copy h1 {
-  max-width: 18ch;
+  max-width: 15ch;
   font-size: clamp(2.1rem, 4.4vw, 3.5rem);
   font-weight: 760;
   line-height: 1.06;
@@ -1105,10 +1105,265 @@ main {
 }
 
 .home-actions {
-  margin-top: 0;
+  margin-top: 1.6rem;
 }
 
-/* The door sign: the one loud element on the page. */
+/* The door sign in one line, beside the call button. */
+.shop-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.shop-status-word {
+  padding: 0.15rem 0.6rem;
+  border-radius: 0.3rem;
+  background: var(--stone);
+  font-weight: 780;
+}
+
+.shop-status[data-state="open"] .shop-status-word {
+  background: var(--brand);
+}
+
+.shop-status a {
+  font-weight: 650;
+}
+
+/* The shop window: white glass, a dark shelf, and the price tag hung from the
+   top edge. The one loud element on the page. */
+.shop-window {
+  position: relative;
+  align-self: start;
+  display: grid;
+  border-radius: 0.6rem;
+  background: var(--raised);
+}
+
+.shop-window-glass {
+  display: grid;
+  place-items: end center;
+  height: clamp(15rem, 34vw, 25rem);
+  overflow: hidden;
+  padding: 1.25rem 1.25rem 0;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+}
+
+.shop-window-product {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+.shop-window-glass:has(.post-placeholder),
+.shop-window-glass-photo {
+  padding: 0;
+}
+
+.shop-window-glass-photo > img,
+.shop-window-glass .post-placeholder {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.shop-window .offer-tag {
+  grid-area: auto;
+  position: absolute;
+  top: 1.1rem;
+  right: -0.6rem;
+}
+
+.shop-window-shelf {
+  --deadline: #ffab96;
+  display: grid;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  padding: 1.25rem 1.35rem 1.35rem;
+  border-radius: 0 0 0.6rem 0.6rem;
+  background: var(--ink);
+  color: #fff;
+}
+
+.shop-window-copy {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+}
+
+.shop-window-title {
+  font-size: clamp(1.3rem, 2vw, 1.4rem);
+  font-weight: 740;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.shop-window-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole window opens the offer; the call button stays clickable above it. */
+.shop-window-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.shop-window:has(.shop-window-link:hover) .shop-window-link {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.shop-window-link:focus-visible {
+  outline: none;
+}
+
+.shop-window:has(.shop-window-link:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.shop-window .offer-deadline:not(.is-urgent),
+.shop-window .offer-note {
+  color: #dfe6d6;
+}
+
+.shop-window-call {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.shop-window-call:hover {
+  background: var(--brand);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.shop-window-call:focus-visible {
+  outline-color: var(--brand);
+}
+
+/* Phones: both buttons on one line and a smaller tag, so the offer shows on the first screen. */
+@media (max-width: 559px) {
+  .home-actions {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .home-actions .btn {
+    flex: 1 1 auto;
+    padding-inline: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .home-map-where {
+    display: none;
+  }
+
+  .shop-window .offer-tag-card {
+    min-width: 10rem;
+    padding: 0.6rem 0.95rem 0.6rem calc(var(--notch) + 0.95rem);
+  }
+
+  .shop-window .offer-tag-whole {
+    font-size: 2.6rem;
+  }
+
+  .shop-window .offer-tag-cents {
+    font-size: 1.2rem;
+  }
+
+  .shop-window .offer-tag-was,
+  .shop-window .offer-stub {
+    font-size: 0.9rem;
+  }
+}
+
+/* Two guides from the blog, along the foot of the hero. */
+.home-guides {
+  display: grid;
+  gap: 0.9rem 2.5rem;
+  margin-top: clamp(1.75rem, 3.5vw, 2.5rem);
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--ink);
+}
+
+.home-guides-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+}
+
+.home-guides h2 {
+  font-size: 1.2rem;
+  font-weight: 740;
+  line-height: 1.3;
+}
+
+.home-guides-head a {
+  font-weight: 650;
+}
+
+.home-guides ul {
+  display: grid;
+  gap: 0.9rem 2.5rem;
+}
+
+.home-guides li {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+}
+
+.home-guides li a {
+  color: var(--ink);
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration-color: #b9c0b0;
+}
+
+.home-guides li a:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
+.home-guides li span {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.visit-hours {
+  margin-top: 2rem;
+  scroll-margin-top: 6.5rem;
+}
+
+/* The full door sign, with the week's hours. */
 .door-sign {
   container-type: inline-size;
   align-self: start;
@@ -1420,27 +1675,23 @@ main {
   }
 
   .home-hero-grid {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-areas:
-      "copy sign"
-      "actions sign";
-    grid-template-rows: auto 1fr;
-    column-gap: clamp(2.5rem, 5vw, 4.5rem);
-    row-gap: 2rem;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: center;
   }
 
-  .home-hero-copy {
-    grid-area: copy;
-    padding-top: 0.5rem;
+  .home-guides {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
 
-  .home-hero-grid .door-sign {
-    grid-area: sign;
+  .home-guides-head {
+    display: grid;
+    justify-content: start;
+    align-content: start;
   }
 
-  .home-actions {
-    grid-area: actions;
-    align-self: start;
+  .home-guides ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .home-news .post-list > .post-card:first-child {
@@ -1471,6 +1722,12 @@ main {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     column-gap: clamp(2.5rem, 5vw, 4.5rem);
     align-items: start;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 899px), (min-width: 1100px) {
+  .shop-window-shelf:has(.shop-window-call) {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 
