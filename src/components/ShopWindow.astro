@@ -1,0 +1,73 @@
+---
+/**
+ * The homepage shop window: the top offer stands on the shelf with its price
+ * tag. With no offer running, the newest article takes its place.
+ */
+import OfferDeadline from "./OfferDeadline.astro";
+import OfferPrice from "./OfferPrice.astro";
+import OfferTracking from "./OfferTracking.astro";
+import PostCover from "./PostCover.astro";
+import { phoneHref, site } from "../data/site";
+import type { Offer } from "../sanity/offers";
+import type { PostSummary } from "../sanity/posts";
+
+interface Props {
+  offer?: Offer;
+  post?: PostSummary;
+}
+
+const { offer, post } = Astro.props;
+---
+
+{
+  offer ? (
+    <article class="shop-window" aria-labelledby="window-title" data-offer-slug={offer.slug ?? undefined}>
+      <OfferTracking />
+      <div class="shop-window-glass">
+        {offer.imageUrl ? (
+          <img
+            class="shop-window-product"
+            src={offer.imageUrl}
+            alt={offer.imageAlt ?? ""}
+            width="1200"
+            height="900"
+            fetchpriority="high"
+          />
+        ) : (
+          <PostCover src={null} alt="" />
+        )}
+      </div>
+      <OfferPrice offer={offer} size="large" />
+      <div class="shop-window-shelf">
+        <div class="shop-window-copy">
+          <h2 class="shop-window-title" id="window-title">
+            {offer.slug ? (
+              <a class="shop-window-link" href={`/prosfores/${offer.slug}/`}>
+                {offer.title}
+              </a>
+            ) : (
+              offer.title
+            )}
+          </h2>
+          <OfferDeadline offer={offer} />
+        </div>
+        <a class="shop-window-call" data-call-cta href={phoneHref}>
+          Κράτηση στο {site.phoneDisplay}
+        </a>
+      </div>
+    </article>
+  ) : post ? (
+    <article class="shop-window" aria-labelledby="window-title">
+      <div class="shop-window-glass shop-window-glass-photo">
+        <PostCover src={post.imageUrl} alt={post.imageAlt ?? ""} variant="hero" />
+      </div>
+      <div class="shop-window-shelf">
+        <h2 class="shop-window-title" id="window-title">
+          <a class="shop-window-link" href={`/nea/${post.slug}/`}>
+            {post.title}
+          </a>
+        </h2>
+      </div>
+    </article>
+  ) : null
+}

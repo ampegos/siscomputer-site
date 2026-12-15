@@ -1,6 +1,12 @@
 ---
 import { hours, schedule } from "../data/site";
 
+interface Props {
+  /** One line («Ανοιχτά μέχρι τις 21:00 σήμερα») that links to the full sign. */
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
 const schedulePayload = schedule.map((row) => ({
   days: [...row.days],
   opens: row.opens,
@@ -8,32 +14,42 @@ const schedulePayload = schedule.map((row) => ({
 }));
 ---
 
-<section
-  class="door-sign"
-  aria-labelledby="door-sign-state"
-  data-door-sign
-  data-schedule={JSON.stringify(schedulePayload)}
->
-  <p class="door-sign-state" id="door-sign-state">
-    <span data-sign-word>Ωράριο</span>
-  </p>
-  <p class="door-sign-detail" data-sign-detail hidden></p>
-  <dl class="door-sign-week">
-    {
-      hours.map((row, index) => (
-        <div data-row-days={JSON.stringify(schedule[index].days)}>
-          <dt>
-            {row.days}
-            <span class="sr-only" data-today-label hidden>
-              (σήμερα)
-            </span>
-          </dt>
-          <dd class={row.closed ? "is-closed" : undefined}>{row.time}</dd>
-        </div>
-      ))
-    }
-  </dl>
-</section>
+{
+  compact ? (
+    <p class="shop-status" data-door-sign data-schedule={JSON.stringify(schedulePayload)}>
+      <strong class="shop-status-word" data-sign-word>Ωράριο</strong>
+      <span data-sign-detail hidden />
+      <a href="#orario">Όλες οι ώρες</a>
+    </p>
+  ) : (
+    <section
+      class="door-sign"
+      aria-labelledby="door-sign-state"
+      data-door-sign
+      data-schedule={JSON.stringify(schedulePayload)}
+    >
+      <p class="door-sign-state" id="door-sign-state">
+        <span data-sign-word>Ωράριο</span>
+      </p>
+      <p class="door-sign-detail" data-sign-detail hidden></p>
+      <dl class="door-sign-week">
+        {
+          hours.map((row, index) => (
+            <div data-row-days={JSON.stringify(schedule[index].days)}>
+              <dt>
+                {row.days}
+                <span class="sr-only" data-today-label hidden>
+                  (σήμερα)
+                </span>
+              </dt>
+              <dd class={row.closed ? "is-closed" : undefined}>{row.time}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+  )
+}
 
 <script>
   type Row = { days: number[]; opens: string | null; closes: string | null };
