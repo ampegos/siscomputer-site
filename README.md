@@ -117,7 +117,8 @@ How it chooses and writes:
 
 - `maxPerWeek` (2) in `scripts/tech-news/feeds.json` limits the articles of a week, runs by hand included. Tick `ignore_limit` to go over it. A dry run ignores it.
 - DeepSeek reads the titles of all the stories of `maxAgeDays`, shortlists up to 25, and scores each from 0 to 5 on four things: useful in daily life, about AI people use, applies in Greece, still true in two weeks. Under `minScore` (15 of 20 for how-tos, 17 for news) nothing is written.
-- It writes from the note or the source's full text, in the voice of `voice.md`. Then a second pass, the editor, removes what the material does not support and rewrites what breaks the guide. An article from the feeds that claims experience of the shop («δοκιμάσαμε», «μας έφεραν») is dropped.
+- An article from the feeds combines 2–4 sources: the chosen story and others on the same subject, each from another site. A subject that only one site covers is skipped. The sources used are linked at the end of the article.
+- It writes from the note or the sources' full texts, in the voice of `voice.md`, as a new article and not a translation. Then a second pass, the editor, removes what the material does not support and rewrites what breaks the guide. An article from the feeds that claims experience of the shop («δοκιμάσαμε», «μας έφεραν») is dropped.
 - When a source cannot be read, or the writing fails or is rejected, the next story takes its place. A note that fails stays for the next run. If errors leave the run with no article at all, the workflow fails.
 - The reason is in the draft's read-only field «Γιατί επιλέχθηκε (αυτόματο)», and the top 5 of each type in the workflow's log.
 - The photo: the note's own, or a stock one. DeepSeek suggests searches for what the photo should show, the script gathers candidates from Pixabay (and Pexels), and DeepSeek picks the one that fits and writes its Greek alt text from the photo's tags.
@@ -132,7 +133,7 @@ One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 - Secret `PEXELS_API_KEY` (optional): a Pexels key, used when Pixabay has no key or finds nothing.
 - Variable `DEEPSEEK_MODEL` (optional): another DeepSeek model, default `deepseek-flash`.
 
-A story is never written twice: each draft from the feeds keeps its source in the read-only field «Πηγή (αυτόματο)», and the last 200 stories are also kept in the private Sanity document `techNews.log`, so a draft you delete is not proposed again.
+A story is never written twice: each draft from the feeds keeps its main source in the read-only field «Πηγή (αυτόματο)», and the last 200 stories are also kept in the private Sanity document `techNews.log`, so a draft you delete is not proposed again.
 
 Run it by hand from Actions → Weekly tech news drafts → Run workflow (tick the box for a dry run), or locally:
 
