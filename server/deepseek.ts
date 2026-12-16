@@ -7,6 +7,7 @@ export async function deepseekJson(
   system: string,
   user: string,
   maxTokens = 6000,
+  timeoutMs = 120_000,
 ): Promise<Record<string, unknown>> {
   // One retry: a reply can come back cut off or wrapped in a code fence.
   let lastError = "";
@@ -24,7 +25,7 @@ export async function deepseekJson(
         // Greek text uses many tokens; a low limit cuts the JSON in half.
         max_tokens: maxTokens,
       }),
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) throw new Error(`σφάλμα ${response.status} ${(await response.text()).slice(0, 200)}`);
     const data = (await response.json()) as {

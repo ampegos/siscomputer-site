@@ -522,7 +522,6 @@ Be strict: 3 is average and 5 is rare. A story that is not wanted, or on the sam
 "reason" is one short sentence in Greek (max 120 characters) saying why it suits these readers or not.
 Reply only with JSON, for example: {"scores": [{"index": 0, "useful": 4, "ai": 5, "greece": 3, "lasting": 4, "reason": "Δείχνει πώς γράφεται μια επίσημη επιστολή με το ChatGPT."}]}`,
     `${details}${avoidText}`,
-    8000,
   );
 
   const scored = new Map<number, Ranked>();
@@ -596,9 +595,11 @@ function checkDraft(draft: Draft): Draft {
   return draft;
 }
 
-async function askDeepseek<T>(system: string, user: string, maxTokens?: number): Promise<T> {
+// The model thinks before it answers, and the thinking counts towards the limit:
+// with a low one the answer comes back empty or cut off.
+async function askDeepseek<T>(system: string, user: string): Promise<T> {
   const env = { DEEPSEEK_API_KEY: deepseekKey, DEEPSEEK_MODEL: model };
-  return (await deepseekJson(env, system, user, maxTokens)) as T;
+  return (await deepseekJson(env, system, user, 24_000, 300_000)) as T;
 }
 
 // ---------------------------------------------------------------------------
