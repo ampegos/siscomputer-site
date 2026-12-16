@@ -11,8 +11,10 @@
  * minScore is written. When a story cannot be read or written, the next in the
  * ranking takes its place.
  *
- * Each article is an original Greek text in the voice of voice.md, based only on
- * the note or on the source's full text. A second pass, the editor, checks it
+ * An article from the feeds combines 2 to 4 sources: the chosen story and others
+ * on the same subject, from any feed. A subject that only one source covers is
+ * skipped, and so is anything readers in Greece cannot use yet. Each article is an original Greek text in the voice of voice.md, based
+ * only on the note or on the sources' full texts. A second pass, the editor, checks it
  * against both and rewrites it. Nothing is published: a person reviews the draft
  * and publishes it in Studio. Everything saved is also kept in the
  * "techNews.log" document, for the weekly limit and so that a draft that was
@@ -69,7 +71,10 @@ type Candidate = {
 };
 
 /** A shortlisted story with its total score and the reason, in Greek. */
-type Ranked = { story: Candidate; score: number; reason: string };
+type Ranked = { story: Candidate; score: number; greece: number; reason: string };
+
+/** The story does not suit the blog; not an error of the run. */
+class NotSuitable extends Error {}
 
 /** What an article is written from: a story of the feeds or a note of the shop. */
 type Assignment = {
@@ -81,12 +86,20 @@ type Assignment = {
   /** For the log: the story's URL, or note:<id>. */
   logUrl: string;
   logTitle: string;
-  story?: Candidate;
+  /** The stories the material comes from, the chosen one first. Empty for a note. */
+  sources: Candidate[];
   note?: Note;
 };
 
 /** A story already saved as a draft, kept even if the draft is deleted. */
-type LoggedStory = { _key: string; url: string; title: string; date: string };
+type LoggedStory = {
+  _key: string;
+  url: string;
+  title: string;
+  date: string;
+  /** The other stories the article was written from. */
+  alsoUsed?: string[];
+};
 
 type Section = {
   heading?: string;
@@ -122,10 +135,16 @@ const kinds: Record<StoryType, PostKind> = { news: "ti-allazei", tips: "ai-stin-
 const SHORTLIST_SIZE = 25;
 const CRITERIA = ["useful", "ai", "greece", "lasting"] as const;
 const MAX_SCORE = CRITERIA.length * 5;
+// Lowest "greece" score, whatever the total: the reader must be able to use it here.
+const MIN_GREECE = 3;
 // The dot in the id keeps the document out of the dataset's public reads.
 const LOG_ID = "techNews.log";
 const LOG_SIZE = 200;
 const MIN_SOURCE_TEXT = 500;
+// An article from the feeds is never written from a single source.
+const MIN_SOURCES = 2;
+const MAX_SOURCES = 4;
+const RELATED_DAYS = 30;
 const MIN_ARTICLE_WORDS = 200;
 // Six days and not seven, so that a run a few minutes early still counts as next week's.
 const LIMIT_DAYS = 6;
@@ -173,15 +192,24 @@ const articleShape = `Reply only with JSON in this shape. Use only the parts tha
 }
 "imageQueries" are 3 stock photo searches in English for what a fitting photo SHOWS (concrete objects and scenes, 2–4 words, no brand names, logos or specific people), from most specific to most general, e.g. ["older man reading letter", "writing on laptop", "laptop desk"].`;
 
-const tipsBrief = `Column «AI στην πράξη»: show ONE thing the reader can do with AI, based on the source article.
-If the source lists many tips, choose the one or two that help an ordinary person most and leave the rest out.
-Give the steps as a numbered list where there are steps. Name menus and buttons as in the source, with the Greek name only when you are sure of it.
+const tipsBrief = `Column «AI στην πράξη»: show ONE thing the reader can do with AI, based on the sources together.
+If they list many tips, choose the one or two that help an ordinary person most and leave the rest out.
+Give the steps as a numbered list where there are steps. Name menus and buttons as in the sources, with the Greek name only when you are sure of it.
 Where it helps, include an example of what to type, in Greek. Say what can go wrong and what should not be typed in.
 You have not tried it yourselves: never write that the shop tested it or that a customer asked.`;
 
 const newsBrief = `Column «Τι αλλάζει»: explain ONE piece of AI news to someone who has not heard of it: what happened, what changes for them, and what they should do, even if that is nothing.
-If it is not in Greece yet, or the source does not say, state it clearly.
+If the sources do not say whether it is in Greece, state it clearly.
 You have no first-hand experience of it: never write that the shop tested it or that a customer asked.`;
+
+const combineBrief = `The material is several numbered sources on the same subject. Write ONE new article of our own from all of them:
+- Decide first what our reader needs to know, then take the facts for it from whichever source has them. Use at least two sources.
+- Do not follow the structure, order, headings, examples or title of any one source, and do not retell the sources one after the other.
+- Say every fact once, in our own words. Never translate or closely paraphrase a sentence.
+- When sources disagree, trust the maker of the product for what it does and the newest one for what is current, or say that it is not clear.
+- A writer's personal test or opinion is theirs: leave it out, or say that a reviewer found it.`;
+
+const greeceRule = `The subject must be of use in Greece today. It is NOT when the sources say that the feature, app or product is not available in Greece or in Europe, or when they name the only countries or regions that have it and Greece is not covered. It is of use when it is available worldwide, when the sources do not mention limits by country, or when it concerns readers here anyway, like a scam that can reach them.`;
 
 const noteBrief = `Column «Από τον πάγκο»: turn the shop's own note into an article. This is real experience, so write it in the first person plural: what happened or what we were asked, what we found or answered, and what we advise.
 The facts and the advice come ONLY from the note. Do not add events, people, dialogue, symptoms, prices, results or technical findings that it does not mention. You may explain in simple words what a term in the note means.
@@ -211,7 +239,9 @@ const existing = await sanityQuery<{
       | order(_createdAt asc)[0]{_id, happened, found, advice, photo}}`,
 );
 let log = existing.log ?? [];
-const usedUrls = new Set([...existing.urls, ...log.map((item) => item.url)].map(normalizeUrl));
+const usedUrls = new Set(
+  [...existing.urls, ...log.flatMap((item) => [item.url, ...(item.alsoUsed ?? [])])].map(normalizeUrl),
+);
 const usedSlugs = new Set(existing.slugs);
 const usedPhotos = new Set(existing.photos);
 const avoidTitles = new Set([
@@ -266,6 +296,7 @@ async function writeFromNote(note: Note): Promise<boolean> {
       reason: "Από τη σημείωση του καταστήματος",
       logUrl: `note:${note._id}`,
       logTitle: clip(note.happened, 120),
+      sources: [],
       note,
     });
   } catch (error) {
@@ -307,22 +338,34 @@ async function writeFromFeeds(type: StoryType): Promise<void> {
     console.log(`  ${item.score}/${MAX_SCORE} ${item.story.title} (${item.story.source}): ${item.reason}`);
   }
 
-  for (const { story, score, reason } of ranking) {
+  for (const { story, score, greece, reason } of ranking) {
     if (score < minScore) break;
+    if (greece < MIN_GREECE) {
+      console.log(`  Not for Greece (${greece}/5): "${story.title}", trying the next story.`);
+      continue;
+    }
     if (usedSources.has(story.source)) continue;
     try {
-      const sourceText = await readSourceText(story);
+      const sources = await gatherSources(story);
+      if (sources.length < MIN_SOURCES) {
+        console.log(`  Only one source for "${story.title}", trying the next story.`);
+        continue;
+      }
+      console.log(`  Sources: ${sources.map((item) => `${item.story.source} «${item.story.title}»`).join(" + ")}`);
       await createArticle({
         kind: kinds[type],
-        brief: type === "tips" ? tipsBrief : newsBrief,
-        material: `Source: ${story.source}\nTitle: ${story.title}\nPublished: ${story.date.toISOString().slice(0, 10)}\n\n${sourceText}`,
+        brief: `${type === "tips" ? tipsBrief : newsBrief}\n\n${combineBrief}`,
+        material: sources
+          .map(({ story: item, text: body }, index) =>
+            `=== Source ${index + 1}: ${item.source}\nTitle: ${item.title}\nPublished: ${item.date.toISOString().slice(0, 10)}\n\n${body}`)
+          .join("\n\n"),
         reason: `${score}/${MAX_SCORE} · ${reason}`,
         logUrl: story.url,
         logTitle: story.title,
-        story,
+        sources: sources.map((item) => item.story),
       });
     } catch (error) {
-      errors += 1;
+      if (!(error instanceof NotSuitable)) errors += 1;
       console.warn(`Skipped "${story.title}": ${(error as Error).message}`);
       continue;
     }
@@ -331,12 +374,52 @@ async function writeFromFeeds(type: StoryType): Promise<void> {
     written += 1;
     return;
   }
-  console.log(`${type}: nothing suitable with at least ${minScore}/${MAX_SCORE}.`);
+  console.log(`${type}: nothing suitable with at least ${minScore}/${MAX_SCORE} and ${MIN_SOURCES} sources.`);
+}
+
+/** The story and others on the same subject, each from another site, with their full texts. */
+async function gatherSources(story: Candidate): Promise<{ story: Candidate; text: string }[]> {
+  const gathered = [{ story, text: await readSourceText(story) }];
+  for (const related of await findRelated(story)) {
+    if (gathered.length >= MAX_SOURCES) break;
+    if (gathered.some((item) => item.story.source === related.source)) continue;
+    try {
+      gathered.push({ story: related, text: await readSourceText(related) });
+    } catch (error) {
+      console.warn(`  Left out ${related.source}: ${(error as Error).message}`);
+    }
+  }
+  return gathered;
+}
+
+/** Stories of any feed on the same subject as this one, the most useful first. */
+async function findRelated(story: Candidate): Promise<Candidate[]> {
+  const since = Date.now() - RELATED_DAYS * 24 * 60 * 60 * 1000;
+  const seen = new Set([normalizeUrl(story.url)]);
+  const others = collected.filter((item) => {
+    const url = normalizeUrl(item.url);
+    if (item.source === story.source || item.date.getTime() < since || seen.has(url)) return false;
+    seen.add(url);
+    return true;
+  });
+  if (others.length === 0) return [];
+  const result = await askDeepseek<{ picks: number[] }>(
+    `You collect sources for one article. You get its main story and a list of other stories.
+Choose up to 8 from the list that are about the SAME specific subject: the same feature, product, event or task, so that their facts can go in the same article. The most useful first: the maker's own announcement, then those that add steps, limits, prices, risks or availability.
+A story that only shares the company, the app or the word AI is NOT on the same subject. If none fits, reply with an empty list.
+Reply only with JSON, for example: {"picks": [12, 3]}`,
+    `Main story: ${story.source}: ${story.title}\n${clip(story.summary, 400)}\n\nOther stories:\n${others
+      .map((item, index) => `[${index}] ${item.source}: ${clip(item.title, 160)} — ${clip(item.summary, 160)}`)
+      .join("\n")}`,
+  );
+  return [...new Set(asArray(result.picks))]
+    .filter((index) => Number.isInteger(index) && others[index])
+    .map((index) => others[index]);
 }
 
 /** Writes one article and saves it as a draft. Throws when it cannot be written. */
 async function createArticle(job: Assignment): Promise<void> {
-  const draft = await writeArticle(job);
+  const { draft, sources } = await writeArticle(job);
   const slug = uniqueSlug(greekSlug(draft.title) || "arthro");
   const ownPhoto = job.note?.photo?.asset ? { ...job.note.photo, _type: "image", alt: draft.title.trim() } : undefined;
   const chosen = ownPhoto ? undefined : await choosePhoto(draft).catch((error: Error) => {
@@ -356,11 +439,12 @@ async function createArticle(job: Assignment): Promise<void> {
     publishedAt: now,
     excerpt: clip(draft.excerpt.trim(), 220),
     ...(mainImage ? { mainImage } : {}),
-    body: toPortableText(draft, job.story, credited),
-    ...(job.story ? { sourceUrl: job.story.url } : {}),
+    body: toPortableText(draft, sources, credited),
+    ...(job.sources[0] ? { sourceUrl: job.sources[0].url } : {}),
     selectionReason: job.reason,
   };
   recentTitles.unshift(doc.title);
+  for (const item of job.sources) usedUrls.add(normalizeUrl(item.url));
 
   if (dryRun) {
     console.log(`\n=== [${doc.kind}] ${doc.title}\n/${slug}/\n${doc.excerpt}\n`);
@@ -372,13 +456,17 @@ async function createArticle(job: Assignment): Promise<void> {
           ? `Εικόνα (${providers[chosen.photo.provider].name}): ${chosen.photo.pageUrl}\nAlt: ${chosen.alt}\n`
           : "Εικόνα: καμία\n",
     );
-    console.log(plainText(draft, job.story, credited));
+    console.log(plainText(draft, sources, credited));
     return;
   }
 
   // All in one transaction, so a draft is never saved without its log entry, and
   // a note is marked as used only together with its article.
-  log = [{ _key: key(), url: job.logUrl, title: job.logTitle, date: now }, ...log].slice(0, LOG_SIZE);
+  const alsoUsed = job.sources.slice(1).map((item) => item.url);
+  log = [
+    { _key: key(), url: job.logUrl, title: job.logTitle, date: now, ...(alsoUsed.length > 0 ? { alsoUsed } : {}) },
+    ...log,
+  ].slice(0, LOG_SIZE);
   await sanityMutate([
     { createIfNotExists: doc },
     { createOrReplace: { _id: LOG_ID, _type: "techNewsLog", stories: log } },
@@ -516,7 +604,7 @@ Reply only with JSON, for example: {"picks": [3, 17, 42]}`,
 Score EVERY story below from 0 to 5 on each of these:
 - "useful": how much it helps an ordinary person in daily life;
 - "ai": how much it is about AI that an ordinary person uses or meets;
-- "greece": whether it applies in Greece (app or feature available there, works in Greek or does not need to, not tied to US stores or laws);
+- "greece": whether it applies in Greece (app or feature available there, works in Greek or does not need to, not tied to US stores or laws); 0 or 1 when it is only for other countries or has not come to Europe, 3 when nothing suggests a limit by country;
 - "lasting": whether it will still be true and useful in two weeks.
 Be strict: 3 is average and 5 is rare. A story that is not wanted, or on the same topic as one already written, gets 0 in "useful" and "ai".
 "reason" is one short sentence in Greek (max 120 characters) saying why it suits these readers or not.
@@ -531,6 +619,7 @@ Reply only with JSON, for example: {"scores": [{"index": 0, "useful": 4, "ai": 5
     scored.set(index, {
       story: shortlist[index],
       score: CRITERIA.reduce((sum, name) => sum + Math.min(5, Math.max(0, Number(item[name]) || 0)), 0),
+      greece: Number(item.greece) || 0,
       reason: clip(String(item.reason ?? "").trim(), 200),
     });
   }
@@ -538,13 +627,14 @@ Reply only with JSON, for example: {"scores": [{"index": 0, "useful": 4, "ai": 5
   return [...scored.values()].sort((a, b) => b.score - a.score);
 }
 
-/** Writes the article, then has the editor check and rewrite it. */
-async function writeArticle(job: Assignment): Promise<Draft> {
+/** Writes the article, then has the editor check and rewrite it. Returns it with the sources it uses. */
+async function writeArticle(job: Assignment): Promise<{ draft: Draft; sources: Candidate[] }> {
+  const combined = job.sources.length > 0;
   const otherTitles = recentTitles.length > 0
     ? `\n\nOur latest titles; use a different form of title and a different opening:\n${recentTitles.slice(0, 6).map((title) => `- ${title}`).join("\n")}`
     : "";
 
-  const first = checkDraft(await askDeepseek<Draft>(
+  const reply = await askDeepseek<Draft & { notForGreece?: string }>(
     `You write for a Greek blog. This is its voice guide, in Greek. Follow it closely:
 
 ${voice}
@@ -552,12 +642,20 @@ ${voice}
 ${job.brief}
 
 Length 400–700 words, or less when the material is short; never pad. Let the subject decide the structure.
-State as fact only what the material says. Do not translate it sentence by sentence and do not copy its wording. Do not add a source line; it is added automatically.
+State as fact only what the material says. Do not translate it sentence by sentence and do not copy its wording. Do not add source lines or source numbers; they are added automatically.${combined ? `
+
+Before writing, check this. ${greeceRule}
+If it is not of use in Greece, do not write the article and reply only with {"notForGreece": "one sentence in Greek: where it is available, according to the sources"}.
+Otherwise:` : ""}
 ${articleShape}`,
     `Material:\n${job.material}${otherTitles}`,
-  ));
+  );
+  if (combined && reply.notForGreece) throw new NotSuitable(`not for Greece (${reply.notForGreece})`);
+  const first = checkDraft(reply);
 
-  const edited = await askDeepseek<Draft & { publishable?: boolean; notes?: string }>(
+  const edited = await askDeepseek<
+    Draft & { publishable?: boolean; notes?: string; sourcesUsed?: number[] }
+  >(
     `You are the editor of a Greek blog. You receive the material an article was written from and the article. This is the blog's voice guide, in Greek:
 
 ${voice}
@@ -570,9 +668,10 @@ Rewrite the article so that it is ready to publish:
 2. Fix everything that breaks the voice guide, the title and the summary included. The reader is always addressed in the plural.
 3. Cut repetition, filler, company enthusiasm and sentences that say nothing. It should sound like a calm person talking, not like a template or a translation.
 4. Correct the Greek: grammar, accents, words that do not exist, phrases that are literal translations from English.
-5. The ending takes a clear position.
+5. The ending takes a clear position.${combined ? `
+6. It must read as our own article and not as a translation or summary of one source. Where it follows one source's structure or wording, restructure and rewrite it, and add what the other sources know.` : ""}
 Keep what is already good. Keep "imageQueries".
-Also add "publishable": false if the material is too thin, or not suited to the brief, for a good article; otherwise true. Add "notes": one sentence in Greek on what you changed.
+Also add "publishable": false if the material is too thin, or not suited to the brief, for a good article; otherwise true. Add "notes": one sentence in Greek on what you changed.${combined ? ` Add "sourcesUsed": the numbers of the sources that facts of your final article come from, for example [1, 3].` : ""}
 ${articleShape}`,
     `Material:\n${job.material}\n\nArticle:\n${JSON.stringify(first)}`,
   );
@@ -585,7 +684,9 @@ ${articleShape}`,
   if (!job.note && words < MIN_ARTICLE_WORDS) throw new Error(`too short (${words} words)`);
   const claim = job.note ? null : `${draft.title}\n${draft.excerpt}\n${body}`.match(CLAIMED_EXPERIENCE);
   if (claim) throw new Error(`it claims experience the shop did not report («${claim[0]}»)`);
-  return { ...draft, imageQueries: draft.imageQueries ?? first.imageQueries };
+  const sources = job.sources.filter((_, index) => asArray(edited.sourcesUsed).map(Number).includes(index + 1));
+  if (combined && sources.length < MIN_SOURCES) throw new Error("it uses only one of its sources");
+  return { draft: { ...draft, imageQueries: draft.imageQueries ?? first.imageQueries }, sources };
 }
 
 function checkDraft(draft: Draft): Draft {
@@ -779,7 +880,7 @@ async function sanityMutate(mutations: unknown[]): Promise<void> {
   if (!response.ok) fail(`Sanity write failed ${response.status}: ${await response.text()}`);
 }
 
-function toPortableText(draft: Draft, story?: Candidate, photo?: Photo) {
+function toPortableText(draft: Draft, sources: Candidate[], photo?: Photo) {
   const blocks: unknown[] = [];
   const block = (value: string, style = "normal", extra: object = {}) => ({
     _type: "block",
@@ -803,16 +904,19 @@ function toPortableText(draft: Draft, story?: Candidate, photo?: Photo) {
     }
   }
 
-  if (story) {
-    const linkKey = key();
+  if (sources.length > 0) {
+    const links = sources.map((item) => ({ _type: "link", _key: key(), href: item.url }));
     blocks.push({
       _type: "block",
       _key: key(),
       style: "normal",
-      markDefs: [{ _type: "link", _key: linkKey, href: story.url }],
+      markDefs: links,
       children: [
-        { _type: "span", _key: key(), text: "Πηγή: ", marks: ["em"] },
-        { _type: "span", _key: key(), text: story.source, marks: ["em", linkKey] },
+        { _type: "span", _key: key(), text: "Πηγές: ", marks: ["em"] },
+        ...sources.flatMap((item, index) => [
+          ...(index > 0 ? [{ _type: "span", _key: key(), text: ", ", marks: ["em"] }] : []),
+          { _type: "span", _key: key(), text: item.source, marks: ["em", links[index]._key] },
+        ]),
       ],
     });
   }
@@ -840,7 +944,7 @@ function toPortableText(draft: Draft, story?: Candidate, photo?: Photo) {
   return blocks;
 }
 
-function plainText(draft: Draft, story?: Candidate, photo?: Photo): string {
+function plainText(draft: Draft, sources: Candidate[] = [], photo?: Photo): string {
   const lines: string[] = [];
   for (const section of draft.sections) {
     if (section.heading) lines.push(`## ${section.heading}`);
@@ -848,7 +952,7 @@ function plainText(draft: Draft, story?: Candidate, photo?: Photo): string {
     lines.push(...(section.bullets ?? []).map((bullet) => `  • ${bullet}`));
     lines.push(...(section.numbered ?? []).map((step, index) => `  ${index + 1}. ${step}`));
   }
-  if (story) lines.push(`Πηγή: ${story.source} — ${story.url}`);
+  if (sources.length > 0) lines.push(`Πηγές:\n${sources.map((item) => `  ${item.source} — ${item.url}`).join("\n")}`);
   if (photo) lines.push(`Εικόνα: ${photo.author} στο ${providers[photo.provider].name} — ${photo.pageUrl}`);
   return lines.join("\n\n");
 }
