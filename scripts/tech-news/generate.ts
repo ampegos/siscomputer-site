@@ -13,7 +13,7 @@
  *
  * An article from the feeds combines 2 to 4 sources: the chosen story and others
  * on the same subject, from any feed. A subject that only one source covers is
- * skipped. Each article is an original Greek text in the voice of voice.md, based
+ * skipped, and so is anything readers in Greece cannot use yet. Each article is an original Greek text in the voice of voice.md, based
  * only on the note or on the sources' full texts. A second pass, the editor, checks it
  * against both and rewrites it. Nothing is published: a person reviews the draft
  * and publishes it in Studio. Everything saved is also kept in the
@@ -71,7 +71,10 @@ type Candidate = {
 };
 
 /** A shortlisted story with its total score and the reason, in Greek. */
-type Ranked = { story: Candidate; score: number; reason: string };
+type Ranked = { story: Candidate; score: number; greece: number; reason: string };
+
+/** The story does not suit the blog; not an error of the run. */
+class NotSuitable extends Error {}
 
 /** What an article is written from: a story of the feeds or a note of the shop. */
 type Assignment = {
@@ -132,6 +135,8 @@ const kinds: Record<StoryType, PostKind> = { news: "ti-allazei", tips: "ai-stin-
 const SHORTLIST_SIZE = 25;
 const CRITERIA = ["useful", "ai", "greece", "lasting"] as const;
 const MAX_SCORE = CRITERIA.length * 5;
+// Lowest "greece" score, whatever the total: the reader must be able to use it here.
+const MIN_GREECE = 3;
 // The dot in the id keeps the document out of the dataset's public reads.
 const LOG_ID = "techNews.log";
 const LOG_SIZE = 200;
@@ -194,7 +199,7 @@ Where it helps, include an example of what to type, in Greek. Say what can go wr
 You have not tried it yourselves: never write that the shop tested it or that a customer asked.`;
 
 const newsBrief = `Column «Τι αλλάζει»: explain ONE piece of AI news to someone who has not heard of it: what happened, what changes for them, and what they should do, even if that is nothing.
-If it is not in Greece yet, or the sources do not say, state it clearly.
+If the sources do not say whether it is in Greece, state it clearly.
 You have no first-hand experience of it: never write that the shop tested it or that a customer asked.`;
 
 const combineBrief = `The material is several numbered sources on the same subject. Write ONE new article of our own from all of them:
@@ -203,6 +208,8 @@ const combineBrief = `The material is several numbered sources on the same subje
 - Say every fact once, in our own words. Never translate or closely paraphrase a sentence.
 - When sources disagree, trust the maker of the product for what it does and the newest one for what is current, or say that it is not clear.
 - A writer's personal test or opinion is theirs: leave it out, or say that a reviewer found it.`;
+
+const greeceRule = `The subject must be of use in Greece today. It is NOT when the sources say that the feature, app or product is not available in Greece or in Europe, or when they name the only countries or regions that have it and Greece is not covered. It is of use when it is available worldwide, when the sources do not mention limits by country, or when it concerns readers here anyway, like a scam that can reach them.`;
 
 const noteBrief = `Column «Από τον πάγκο»: turn the shop's own note into an article. This is real experience, so write it in the first person plural: what happened or what we were asked, what we found or answered, and what we advise.
 The facts and the advice come ONLY from the note. Do not add events, people, dialogue, symptoms, prices, results or technical findings that it does not mention. You may explain in simple words what a term in the note means.
@@ -331,8 +338,12 @@ async function writeFromFeeds(type: StoryType): Promise<void> {
     console.log(`  ${item.score}/${MAX_SCORE} ${item.story.title} (${item.story.source}): ${item.reason}`);
   }
 
-  for (const { story, score, reason } of ranking) {
+  for (const { story, score, greece, reason } of ranking) {
     if (score < minScore) break;
+    if (greece < MIN_GREECE) {
+      console.log(`  Not for Greece (${greece}/5): "${story.title}", trying the next story.`);
+      continue;
+    }
     if (usedSources.has(story.source)) continue;
     try {
       const sources = await gatherSources(story);
@@ -354,7 +365,7 @@ async function writeFromFeeds(type: StoryType): Promise<void> {
         sources: sources.map((item) => item.story),
       });
     } catch (error) {
-      errors += 1;
+      if (!(error instanceof NotSuitable)) errors += 1;
       console.warn(`Skipped "${story.title}": ${(error as Error).message}`);
       continue;
     }
@@ -593,7 +604,7 @@ Reply only with JSON, for example: {"picks": [3, 17, 42]}`,
 Score EVERY story below from 0 to 5 on each of these:
 - "useful": how much it helps an ordinary person in daily life;
 - "ai": how much it is about AI that an ordinary person uses or meets;
-- "greece": whether it applies in Greece (app or feature available there, works in Greek or does not need to, not tied to US stores or laws);
+- "greece": whether it applies in Greece (app or feature available there, works in Greek or does not need to, not tied to US stores or laws); 0 or 1 when it is only for other countries or has not come to Europe, 3 when nothing suggests a limit by country;
 - "lasting": whether it will still be true and useful in two weeks.
 Be strict: 3 is average and 5 is rare. A story that is not wanted, or on the same topic as one already written, gets 0 in "useful" and "ai".
 "reason" is one short sentence in Greek (max 120 characters) saying why it suits these readers or not.
@@ -608,6 +619,7 @@ Reply only with JSON, for example: {"scores": [{"index": 0, "useful": 4, "ai": 5
     scored.set(index, {
       story: shortlist[index],
       score: CRITERIA.reduce((sum, name) => sum + Math.min(5, Math.max(0, Number(item[name]) || 0)), 0),
+      greece: Number(item.greece) || 0,
       reason: clip(String(item.reason ?? "").trim(), 200),
     });
   }
@@ -622,7 +634,7 @@ async function writeArticle(job: Assignment): Promise<{ draft: Draft; sources: C
     ? `\n\nOur latest titles; use a different form of title and a different opening:\n${recentTitles.slice(0, 6).map((title) => `- ${title}`).join("\n")}`
     : "";
 
-  const first = checkDraft(await askDeepseek<Draft>(
+  const reply = await askDeepseek<Draft & { notForGreece?: string }>(
     `You write for a Greek blog. This is its voice guide, in Greek. Follow it closely:
 
 ${voice}
@@ -630,10 +642,16 @@ ${voice}
 ${job.brief}
 
 Length 400–700 words, or less when the material is short; never pad. Let the subject decide the structure.
-State as fact only what the material says. Do not translate it sentence by sentence and do not copy its wording. Do not add source lines or source numbers; they are added automatically.
+State as fact only what the material says. Do not translate it sentence by sentence and do not copy its wording. Do not add source lines or source numbers; they are added automatically.${combined ? `
+
+Before writing, check this. ${greeceRule}
+If it is not of use in Greece, do not write the article and reply only with {"notForGreece": "one sentence in Greek: where it is available, according to the sources"}.
+Otherwise:` : ""}
 ${articleShape}`,
     `Material:\n${job.material}${otherTitles}`,
-  ));
+  );
+  if (combined && reply.notForGreece) throw new NotSuitable(`not for Greece (${reply.notForGreece})`);
+  const first = checkDraft(reply);
 
   const edited = await askDeepseek<
     Draft & { publishable?: boolean; notes?: string; sourcesUsed?: number[] }
