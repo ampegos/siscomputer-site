@@ -53,14 +53,15 @@ type Config = {
   /** Lowest total score (out of 20) for a story to be written. */
   minScore: Record<StoryType, number>;
   maxAgeDays: Record<StoryType, number>;
-  feeds: { type: StoryType; name: string; url: string }[];
+  /** "extra" feeds never give a subject, only more sources for one. */
+  feeds: { type: StoryType | "extra"; name: string; url: string }[];
 };
 
 /** A «Σημείωση για άρθρο» of the shop. */
 type Note = { _id: string; happened: string; found?: string; advice: string; photo?: { asset?: unknown } };
 
 type Candidate = {
-  type: StoryType;
+  type: StoryType | "extra";
   source: string;
   title: string;
   url: string;
@@ -144,7 +145,8 @@ const MIN_SOURCE_TEXT = 500;
 // An article from the feeds is never written from a single source.
 const MIN_SOURCES = 2;
 const MAX_SOURCES = 4;
-const RELATED_DAYS = 30;
+// How old the other sources may be: how-tos stay true for longer than news.
+const RELATED_DAYS: Record<StoryType, number> = { tips: 120, news: 30 };
 const MIN_ARTICLE_WORDS = 200;
 // Six days and not seven, so that a run a few minutes early still counts as next week's.
 const LIMIT_DAYS = 6;
@@ -350,7 +352,7 @@ async function writeFromFeeds(type: StoryType): Promise<boolean> {
     }
     if (usedSources.has(story.source)) continue;
     try {
-      const sources = await gatherSources(story);
+      const sources = await gatherSources(story, RELATED_DAYS[type]);
       if (sources.length < MIN_SOURCES) {
         console.log(`  Only one source for "${story.title}", trying the next story.`);
         continue;
@@ -383,9 +385,9 @@ async function writeFromFeeds(type: StoryType): Promise<boolean> {
 }
 
 /** The story and others on the same subject, each from another site, with their full texts. */
-async function gatherSources(story: Candidate): Promise<{ story: Candidate; text: string }[]> {
+async function gatherSources(story: Candidate, maxAgeDays: number): Promise<{ story: Candidate; text: string }[]> {
   const gathered = [{ story, text: await readSourceText(story) }];
-  for (const related of await findRelated(story)) {
+  for (const related of await findRelated(story, maxAgeDays)) {
     if (gathered.length >= MAX_SOURCES) break;
     if (gathered.some((item) => item.story.source === related.source)) continue;
     try {
@@ -398,8 +400,8 @@ async function gatherSources(story: Candidate): Promise<{ story: Candidate; text
 }
 
 /** Stories of any feed on the same subject as this one, the most useful first. */
-async function findRelated(story: Candidate): Promise<Candidate[]> {
-  const since = Date.now() - RELATED_DAYS * 24 * 60 * 60 * 1000;
+async function findRelated(story: Candidate, maxAgeDays: number): Promise<Candidate[]> {
+  const since = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000;
   const seen = new Set([normalizeUrl(story.url)]);
   const others = collected.filter((item) => {
     const url = normalizeUrl(item.url);
@@ -414,7 +416,7 @@ Choose up to 8 from the list that are about the SAME specific subject: the same 
 A story that only shares the company, the app or the word AI is NOT on the same subject. If none fits, reply with an empty list.
 Reply only with JSON, for example: {"picks": [12, 3]}`,
     `Main story: ${story.source}: ${story.title}\n${clip(story.summary, 400)}\n\nOther stories:\n${others
-      .map((item, index) => `[${index}] ${item.source}: ${clip(item.title, 160)} — ${clip(item.summary, 160)}`)
+      .map((item, index) => `[${index}] ${item.date.toISOString().slice(0, 10)} ${item.source}: ${clip(item.title, 160)} — ${clip(item.summary, 100)}`)
       .join("\n")}`,
   );
   return [...new Set(asArray(result.picks))]

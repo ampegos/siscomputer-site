@@ -17,6 +17,16 @@
     { "type": "news", "name": "TechCrunch", "url": "https://techcrunch.com/category/artificial-intelligence/feed/" },
     { "type": "news", "name": "Google", "url": "https://blog.google/technology/ai/rss/" },
     { "type": "news", "name": "OpenAI", "url": "https://openai.com/news/rss.xml" },
-    { "type": "news", "name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/feed/" }
+    { "type": "news", "name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/feed/" },
+
+    { "type": "extra", "name": "9to5Google", "url": "https://9to5google.com/guides/gemini/feed/" },
+    { "type": "extra", "name": "9to5Google", "url": "https://9to5google.com/guides/google-search/feed/" },
+    { "type": "extra", "name": "Android Central", "url": "https://www.androidcentral.com/feeds/tag/ai" },
+    { "type": "extra", "name": "Windows Central", "url": "https://www.windowscentral.com/feeds/tag/artificial-intelligence" },
+    { "type": "extra", "name": "TestingCatalog", "url": "https://www.testingcatalog.com/rss/" },
+    { "type": "extra", "name": "TechRadar", "url": "https://www.techradar.com/feeds/tag/chatgpt" },
+    { "type": "extra", "name": "Tom's Guide", "url": "https://www.tomsguide.com/feeds/tag/chatgpt" },
+    { "type": "extra", "name": "Google", "url": "https://blog.google/products/search/rss/" },
+    { "type": "extra", "name": "Google", "url": "https://blog.google/products/android/rss/" }
   ]
 }

@@ -123,7 +123,7 @@ How it chooses and writes:
 - The reason is in the draft's read-only field «Γιατί επιλέχθηκε (αυτόματο)», and the top 5 of each type in the workflow's log.
 - The photo: the note's own, or a stock one. DeepSeek suggests searches for what the photo should show, the script gathers candidates from Pixabay (and Pexels), and DeepSeek picks the one that fits and writes its Greek alt text from the photo's tags.
 
-To add a source, add `{ "type": "tips", "name": "...", "url": "<RSS URL>" }` to `feeds`.
+To add a source, add `{ "type": "tips", "name": "...", "url": "<RSS URL>" }` to `feeds`. The type is `tips`, `news` or `extra`; an `extra` feed never gives a subject, only more sources for one.
 
 One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 
