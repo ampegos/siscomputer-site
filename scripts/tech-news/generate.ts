@@ -4,8 +4,8 @@
  * 1. The main article. It comes from the oldest unused «Σημείωση για άρθρο» in
  *    Studio (kind «Από τον πάγκο»). Without a note, from the best AI how-to or
  *    app story in the "tips" feeds («AI στην πράξη»).
- * 2. An AI news story from the "news" feeds («Τι αλλάζει»), only when one scores
- *    high enough.
+ * 2. An AI news story from the "news" feeds («Τι αλλάζει»), when one scores high
+ *    enough. Otherwise another how-to, on a different subject.
  *
  * Stories are shortlisted from all the titles and then scored; nothing under
  * minScore is written. When a story cannot be read or written, the next in the
@@ -272,10 +272,12 @@ if (collected.length === 0) {
   errors += 1;
   console.warn("No feed could be read.");
 }
-if (!fromNote) await writeFromFeeds("tips");
+const moreTips = fromNote || (await writeFromFeeds("tips"));
 
-// 4. The second article: AI news, when something is worth it.
+// 4. The second article: AI news when something is worth it, else a how-to. When
+// no how-to was good enough for the main article, there is no point in looking again.
 if (written < allowed) await writeFromFeeds("news");
+if (written < allowed && moreTips) await writeFromFeeds("tips");
 
 if (written === 0 && errors > 0) fail("No article was written because of the errors above.");
 if (written === 0) console.log("\nNothing worth writing this time.");
@@ -308,8 +310,8 @@ async function writeFromNote(note: Note): Promise<boolean> {
   return true;
 }
 
-/** Writes the best story of the type, if one reaches the minimum score. */
-async function writeFromFeeds(type: StoryType): Promise<void> {
+/** Writes the best story of the type, if one reaches the minimum score. Returns whether it did. */
+async function writeFromFeeds(type: StoryType): Promise<boolean> {
   const since = Date.now() - config.maxAgeDays[type] * 24 * 60 * 60 * 1000;
   const minScore = config.minScore[type];
   const seen = new Set<string>();
@@ -324,7 +326,7 @@ async function writeFromFeeds(type: StoryType): Promise<void> {
     .sort((a, b) => b.date.getTime() - a.date.getTime());
 
   console.log(`\n${type}: ${candidates.length} new candidates.`);
-  if (candidates.length === 0) return;
+  if (candidates.length === 0) return false;
 
   let ranking: Ranked[];
   try {
@@ -332,7 +334,7 @@ async function writeFromFeeds(type: StoryType): Promise<void> {
   } catch (error) {
     errors += 1;
     console.warn(`Could not choose ${type} stories: ${(error as Error).message}`);
-    return;
+    return false;
   }
   for (const item of ranking.slice(0, 5)) {
     console.log(`  ${item.score}/${MAX_SCORE} ${item.story.title} (${item.story.source}): ${item.reason}`);
@@ -340,6 +342,8 @@ async function writeFromFeeds(type: StoryType): Promise<void> {
 
   for (const { story, score, greece, reason } of ranking) {
     if (score < minScore) break;
+    // Tried once per run, also when it is skipped below.
+    usedUrls.add(normalizeUrl(story.url));
     if (greece < MIN_GREECE) {
       console.log(`  Not for Greece (${greece}/5): "${story.title}", trying the next story.`);
       continue;
@@ -372,9 +376,10 @@ async function writeFromFeeds(type: StoryType): Promise<void> {
     usedSources.add(story.source);
     avoidTitles.add(story.title);
     written += 1;
-    return;
+    return true;
   }
   console.log(`${type}: nothing suitable with at least ${minScore}/${MAX_SCORE} and ${MIN_SOURCES} sources.`);
+  return false;
 }
 
 /** The story and others on the same subject, each from another site, with their full texts. */

@@ -106,7 +106,7 @@ The blog explains AI to people who are not technical. Every Monday the `Weekly t
 | Column (kind) | Written from | When |
 |---|---|---|
 | «Από τον πάγκο» | The oldest unused note in Studio → «Σημειώσεις για άρθρα» | Main article, when there is a note |
-| «AI στην πράξη» | The best AI how-to of the `tips` feeds | Main article, when there is no note |
+| «AI στην πράξη» | The best AI how-to of the `tips` feeds | Main article, when there is no note. Also the second one, when no news scores high enough |
 | «Τι αλλάζει» | The best AI story of the `news` feeds | Second article, only with a high score |
 
 **Notes.** A few lines on what happened or what a customer asked, what you found, and what you advise (required), with an optional photo. Notes have no Publish button: they stay drafts, which the public Sanity API does not show. Do not write customers' names or details. A used note is marked «Έγινε άρθρο».
