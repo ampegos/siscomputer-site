@@ -1,7 +1,7 @@
 name: Weekly tech news drafts
 
-# Every Monday, collects tech news from the feeds in scripts/tech-news/feeds.json,
-# has DeepSeek write original Greek articles, and saves them in Sanity as drafts.
+# Every Monday, writes 1-2 articles with DeepSeek, from a note of the shop or from
+# the feeds in scripts/tech-news/feeds.json, and saves them in Sanity as drafts.
 # Drafts are not published, so this never starts a deploy: publishing a draft in
 # Studio does, through check-sanity.yml.
 
@@ -13,6 +13,10 @@ on:
     inputs:
       dry_run:
         description: "Only print the articles, do not save them"
+        type: boolean
+        default: false
+      ignore_limit:
+        description: "Write even if this week's articles are already written"
         type: boolean
         default: false
 
@@ -45,4 +49,4 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
-        run: npm run tech-news -- ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: npm run tech-news -- ${{ inputs.dry_run && '--dry-run' || '' }} ${{ inputs.ignore_limit && '--ignore-limit' || '' }}

@@ -1,4 +1,7 @@
 export const postKinds = [
+  { title: "AI στην πράξη", value: "ai-stin-praxi" },
+  { title: "Από τον πάγκο", value: "apo-ton-pagko" },
+  { title: "Τι αλλάζει", value: "ti-allazei" },
   { title: "Νέο", value: "neo" },
   { title: "Ανακοίνωση", value: "anakoinosi" },
   { title: "Προσφορά", value: "prosfora" },
