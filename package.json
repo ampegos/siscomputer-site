@@ -7,6 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "studio": "sanity dev",
     "setup:sanity-webhook": "node scripts/setup-sanity-github-webhook.mjs",
     "tech-news": "node --experimental-strip-types scripts/tech-news/generate.ts"

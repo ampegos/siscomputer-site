@@ -111,7 +111,7 @@ async function deepseek(env: Env, title: string, sourceUrl: string, sourceText: 
     ? `Προϊόν: ${title}\nΠηγή: ${sourceUrl}\n\nΚείμενο από τη σελίδα του κατασκευαστή:\n${sourceText}`
     : `Προϊόν: ${title}\n\nΔεν υπάρχει σελίδα κατασκευαστή: γράψε μόνο όσα ξέρεις με βεβαιότητα για αυτό το μοντέλο και κράτα τα χαρακτηριστικά γενικά αν δεν είσαι σίγουρος.`;
 
-  return (await deepseekJson(env, system, user)) as Written;
+  return (await deepseekJson(env, system, user, 6000, 120_000, "disabled")) as Written;
 }
 
 function toPortableText(written: Written) {

@@ -79,7 +79,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   const link = `${SITE}/prosfores/${offer.slug}/?utm_source=facebook-post`;
 
   return streamJson(async () => {
-    const written = await deepseekJson(env, systemPrompt, facts(offer), 2000);
+    const written = await deepseekJson(env, systemPrompt, facts(offer), 2000, 60_000, "disabled");
     const text = typeof written.text === "string" ? written.text.trim() : "";
     const hashtags = Array.isArray(written.hashtags)
       ? written.hashtags
