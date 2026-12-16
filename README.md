@@ -99,16 +99,28 @@ How it works: the button stores a one-time code in the draft, then calls the Clo
 
 The button only works on the deployed site (`https://siscomputer.gr/studio`), or locally with `npx wrangler pages dev dist` and a `.dev.vars` file holding the two keys; `npm run studio` and `npm run dev` have no `/api`.
 
-## Weekly tech news drafts
+## Weekly blog drafts
 
-Every Monday the `Weekly tech news drafts` workflow writes 1 tech news article and 2 practical guides (tricks and how-tos for Windows, Linux, Android and iOS), and saves them in Sanity as **drafts**: news of kind «Τεχνολογία», guides of kind «Συμβουλές». Nothing is published: open `/studio`, read and fix the drafts, then press Publish. The site rebuilds as for any other post.
+The blog explains AI to people who are not technical. Every Monday the `Weekly tech news drafts` workflow writes **1–2 articles** and saves them in Sanity as **drafts**. Nothing is published: open `/studio`, read and fix the drafts, then press Publish. The site rebuilds as for any other post.
+
+| Column (kind) | Written from | When |
+|---|---|---|
+| «Από τον πάγκο» | The oldest unused note in Studio → «Σημειώσεις για άρθρα» | Main article, when there is a note |
+| «AI στην πράξη» | The best AI how-to of the `tips` feeds | Main article, when there is no note |
+| «Τι αλλάζει» | The best AI story of the `news` feeds | Second article, only with a high score |
+
+**Notes.** A few lines on what happened or what a customer asked, what you found, and what you advise (required), with an optional photo. Notes have no Publish button: they stay drafts, which the public Sanity API does not show. Do not write customers' names or details. A used note is marked «Έγινε άρθρο».
+
+**Voice.** `scripts/tech-news/voice.md` (in Greek) says who speaks, how, and what is never written. Edit it to change how the articles sound; no code changes are needed.
 
 How it chooses and writes:
 
-- The feeds in `scripts/tech-news/feeds.json` are of type `news` or `tips`. `slots` says how many articles of each type to write; `maxAgeDays` how old a story may be (7 days for news, 30 for guides).
-- DeepSeek picks the most useful stories of each type. It is given the titles of the last 60 days' articles so it does not repeat a topic, and the guides of one run cover different platforms.
-- It writes from the source's full text (the feed's content or the page), in its own words, not as a translation. Guides have numbered steps, «Προσοχή» and «Χρήσιμο να ξέρετε».
-- The photo: DeepSeek suggests searches for what the photo should show, the script gathers candidates from Pixabay (and Pexels), and DeepSeek picks the one that fits and writes its Greek alt text from the photo's tags.
+- `maxPerWeek` (2) in `scripts/tech-news/feeds.json` limits the articles of a week, runs by hand included. Tick `ignore_limit` to go over it. A dry run ignores it.
+- DeepSeek reads the titles of all the stories of `maxAgeDays`, shortlists up to 25, and scores each from 0 to 5 on four things: useful in daily life, about AI people use, applies in Greece, still true in two weeks. Under `minScore` (15 of 20 for how-tos, 17 for news) nothing is written.
+- It writes from the note or the source's full text, in the voice of `voice.md`. Then a second pass, the editor, removes what the material does not support and rewrites what breaks the guide. An article from the feeds that claims experience of the shop («δοκιμάσαμε», «μας έφεραν») is dropped.
+- When a source cannot be read, or the writing fails or is rejected, the next story takes its place. A note that fails stays for the next run. If errors leave the run with no article at all, the workflow fails.
+- The reason is in the draft's read-only field «Γιατί επιλέχθηκε (αυτόματο)», and the top 5 of each type in the workflow's log.
+- The photo: the note's own, or a stock one. DeepSeek suggests searches for what the photo should show, the script gathers candidates from Pixabay (and Pexels), and DeepSeek picks the one that fits and writes its Greek alt text from the photo's tags.
 
 To add a source, add `{ "type": "tips", "name": "...", "url": "<RSS URL>" }` to `feeds`.
 
@@ -120,7 +132,7 @@ One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 - Secret `PEXELS_API_KEY` (optional): a Pexels key, used when Pixabay has no key or finds nothing.
 - Variable `DEEPSEEK_MODEL` (optional): another DeepSeek model, default `deepseek-flash`.
 
-A story is never written twice: each draft keeps its source in the read-only field «Πηγή (αυτόματο)».
+A story is never written twice: each draft from the feeds keeps its source in the read-only field «Πηγή (αυτόματο)», and the last 200 stories are also kept in the private Sanity document `techNews.log`, so a draft you delete is not proposed again.
 
 Run it by hand from Actions → Weekly tech news drafts → Run workflow (tick the box for a dry run), or locally:
 

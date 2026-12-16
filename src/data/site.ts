@@ -169,7 +169,8 @@ export const pages = {
   },
   news: {
     title: "Νέα και ανακοινώσεις | SIScomputer",
-    description: "Νέα και ανακοινώσεις από το SIScomputer στο Σιδηρόκαστρο.",
+    description: 
+      "Το AI με απλά λόγια, για όσους δεν είναι τεχνικοί, και τα νέα του SIScomputer στο Σιδηρόκαστρο.",
   },
   notFound: {
     title: "Η σελίδα δεν βρέθηκε | SIScomputer",

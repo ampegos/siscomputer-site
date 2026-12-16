@@ -2,11 +2,18 @@
 
 export type DeepSeekEnv = { DEEPSEEK_API_KEY?: string; DEEPSEEK_MODEL?: string };
 
+/**
+ * DeepSeek thinks before it answers unless told not to, and the thinking can use
+ * up `maxTokens`, leaving the answer empty or cut off (finish_reason "length").
+ * Pass thinking "disabled" for short texts; otherwise leave plenty of room.
+ */
 export async function deepseekJson(
   env: DeepSeekEnv,
   system: string,
   user: string,
   maxTokens = 6000,
+  timeoutMs = 120_000,
+  thinking: "enabled" | "disabled" = "enabled",
 ): Promise<Record<string, unknown>> {
   // One retry: a reply can come back cut off or wrapped in a code fence.
   let lastError = "";
@@ -23,8 +30,9 @@ export async function deepseekJson(
         response_format: { type: "json_object" },
         // Greek text uses many tokens; a low limit cuts the JSON in half.
         max_tokens: maxTokens,
+        thinking: { type: thinking },
       }),
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) throw new Error(`σφάλμα ${response.status} ${(await response.text()).slice(0, 200)}`);
     const data = (await response.json()) as {

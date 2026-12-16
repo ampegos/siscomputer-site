@@ -8,7 +8,6 @@ import PostList from "../components/PostList.astro";
 import OfferList from "../components/OfferList.astro";
 import { mapsEmbedUrl, mapsUrl, pages, phoneHref, services, site } from "../data/site";
 import { formatReadingTime } from "../lib/text";
-import { newsKindPath } from "../sanity/pagination";
 import { getPostSummaries } from "../sanity/posts";
 import { getActiveOffers } from "../sanity/offers";
 
@@ -18,7 +17,10 @@ const offers = await getActiveOffers();
 // The sections below leave out whatever the hero already shows.
 const windowOffer = offers[0];
 const windowPost = windowOffer ? undefined : posts[0];
-const heroGuides = posts.filter((post) => post.kind === "symvoules" && post !== windowPost).slice(0, 2);
+const guideKinds = ["ai-stin-praxi", "apo-ton-pagko", "symvoules"];
+const heroGuides = posts
+  .filter((post) => post.kind && guideKinds.includes(post.kind) && post !== windowPost)
+  .slice(0, 2);
 const moreOffers = offers.slice(1, 4);
 const latestPosts = posts.filter((post) => post !== windowPost && !heroGuides.includes(post)).slice(0, 3);
 const postOffice = services.find((service) => service.id === "taxydromeio");
@@ -53,8 +55,8 @@ const indexedServices = indexOrder
         <div class="wrap">
           <nav class="home-guides" aria-labelledby="guides-heading">
             <div class="home-guides-head">
-              <h2 id="guides-heading">Κάντε το μόνοι σας</h2>
-              <a href={newsKindPath("symvoules")}>Όλες οι συμβουλές</a>
+              <h2 id="guides-heading">Με απλά λόγια</h2>
+              <a href="/nea/">Όλα τα άρθρα</a>
             </div>
             <ul>
               {heroGuides.map((guide) => (

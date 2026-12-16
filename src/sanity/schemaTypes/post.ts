@@ -93,6 +93,14 @@ export const postType = defineType({
       readOnly: true,
       hidden: ({ value }) => !value,
     }),
+    defineField({
+      name: "selectionReason",
+      title: "Γιατί επιλέχθηκε (αυτόματο)",
+      type: "string",
+      description: "Η βαθμολογία και ο λόγος από την αυτόματη συλλογή νέων. Δεν εμφανίζεται στο site.",
+      readOnly: true,
+      hidden: ({ value }) => !value,
+    }),
   ],
   preview: {
     select: {
