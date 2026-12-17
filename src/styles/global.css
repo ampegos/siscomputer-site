@@ -1,14 +1,17 @@
 :root {
-  --bg: #f7f8f3;
+  --bg: #ffffff;
   --raised: #ffffff;
+  --leaf-pale: #edf5df;
   --ink: #16230f;
   --muted: #56614f;
-  --line: #dce0d4;
-  --stone: #dce0d4;
+  --line: #d5dfc8;
+  --line-strong: #b3c19f;
+  --stone: var(--leaf-pale);
+  --on-dark: #ffffff;
+  --on-dark-muted: #cfdac3;
   --accent: #2f6b16;
   --brand: #8dc138;
   --max: 72rem;
-  --shadow: 0 18px 40px rgba(23, 50, 12, 0.08);
   color-scheme: light;
 }
 
@@ -111,9 +114,8 @@ p,
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(247, 248, 243, 0.94);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(12px);
 }
 
 .header-inner {
@@ -164,8 +166,7 @@ p,
 }
 
 .nav a[aria-current="page"] {
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--brand);
 }
 
 .header-facebook {
@@ -175,17 +176,16 @@ p,
   width: 2.75rem;
   height: 2.75rem;
   min-height: 2.75rem;
-  color: #fff;
-  background: #1877f3;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  background: var(--raised);
   text-decoration: none;
   border-radius: 999px;
-  box-shadow: 0 1px 0 rgba(18, 20, 18, 0.08);
 }
 
 .header-facebook:hover {
+  border-color: var(--ink);
   text-decoration: none;
-  background: #0f65d8;
-  color: #fff;
 }
 
 .header-facebook-icon {
@@ -215,14 +215,26 @@ main {
   padding-bottom: 1.5rem;
 }
 
+/* The painted shopfront: the top of every page. Leaf green and moss are too
+   weak on lime, so inside it every text, link and outline is ink. */
+.page-hero,
+.home-hero {
+  --accent: var(--ink);
+  --muted: var(--ink);
+  background: var(--brand);
+}
+
+.page-hero + * {
+  margin-top: clamp(1.75rem, 4vw, 3rem);
+}
+
 .page-hero {
-  padding-top: clamp(2rem, 5vw, 4.5rem);
-  padding-bottom: clamp(1.5rem, 4vw, 3rem);
+  padding-block: clamp(2rem, 4.5vw, 3.75rem);
 }
 
 .page-hero h1 {
   max-width: 20ch;
-  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  font-size: clamp(2.4rem, 5.4vw, 4rem);
   line-height: 1.04;
   letter-spacing: -0.03em;
   font-weight: 750;
@@ -275,7 +287,7 @@ main {
 .btn-ghost {
   background: var(--raised);
   color: var(--ink);
-  border-color: #d5d9d2;
+  border-color: var(--line-strong);
 }
 
 .btn-ghost:hover {
@@ -321,13 +333,17 @@ main {
 .site-footer {
   margin-top: clamp(2rem, 6vw, 4rem);
   padding: 2.25rem 0 calc(2rem + 4.6rem + env(safe-area-inset-bottom));
-  background: #fff;
-  color: var(--ink);
-  border-top: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--on-dark);
 }
 
 .site-footer a {
-  color: var(--ink);
+  color: var(--on-dark);
+  text-decoration-color: var(--brand);
+}
+
+.site-footer a:focus-visible {
+  outline-color: var(--brand);
 }
 
 .footer-grid {
@@ -360,8 +376,8 @@ main {
   gap: 0.5rem 1.5rem;
   margin-top: 1.5rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
+  border-top: 1px solid var(--muted);
+  color: var(--on-dark-muted);
   font-size: 0.95rem;
 }
 
@@ -383,7 +399,8 @@ main {
   background: var(--ink);
   color: white;
   border-radius: 999px;
-  box-shadow: var(--shadow);
+  /* The white edge keeps it visible over the ink footer. */
+  box-shadow: 0 0 0 2px var(--bg);
   font-weight: 700;
   text-decoration: none;
   opacity: 0;
@@ -422,12 +439,9 @@ main {
 .callbar:focus-visible,
 .btn-primary:focus-visible,
 .header-phone:focus-visible,
-.header-facebook:focus-visible {
-  outline-color: var(--brand);
-}
 
 ::selection {
-  background: #d7eead;
+  background: var(--brand);
   color: var(--ink);
 }
 
@@ -499,17 +513,7 @@ main {
   width: 100%;
   aspect-ratio: 16 / 10;
   padding: 1.35rem 1.75rem;
-  background-color: #eef6dc;
-  background-image:
-    radial-gradient(circle at 14% 16%, rgba(141, 193, 56, 0.55), transparent 38%),
-    radial-gradient(circle at 92% 88%, rgba(47, 107, 22, 0.18), transparent 36%),
-    linear-gradient(to right, rgba(23, 50, 12, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(23, 50, 12, 0.055) 1px, transparent 1px);
-  background-size:
-    auto,
-    auto,
-    28px 28px,
-    28px 28px;
+  background: var(--leaf-pale);
 }
 
 .post-placeholder-logo {
@@ -553,19 +557,28 @@ main {
   font-weight: 500;
 }
 
+/* The column starts where the heading above it does. */
 .post-layout {
   display: grid;
   gap: 1.35rem;
+}
+
+.post-layout > * {
   max-width: 46rem;
 }
 
-.post-layout h1 {
+.post-head {
+  max-width: 46rem;
+}
+
+.page-hero .post-head h1 {
+  max-width: none;
   margin-top: 0.35rem;
   font-size: clamp(2.1rem, 4.6vw, 3.4rem);
   line-height: 1.08;
 }
 
-.post-layout .lede {
+.post-head .lede {
   margin-top: 0.85rem;
 }
 
@@ -668,7 +681,7 @@ main {
   width: 100%;
   min-height: 3rem;
   padding: 0.65rem 1rem 0.65rem 2.75rem;
-  border: 1px solid #c9cec2;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--raised)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356614f' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E")
@@ -678,7 +691,7 @@ main {
 }
 
 .news-search input::placeholder {
-  color: #7d8676;
+  color: var(--muted);
 }
 
 .news-search input:hover {
@@ -706,7 +719,7 @@ main {
   gap: 0.5rem;
   min-height: 2.5rem;
   padding: 0.35rem 1rem;
-  border: 1px solid #d5d9d2;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--raised);
   color: var(--ink);
@@ -896,7 +909,7 @@ main {
   padding: 1.1rem 1.35rem;
   border-left: 3px solid var(--brand);
   border-radius: 0 0.6rem 0.6rem 0;
-  background: var(--raised);
+  background: var(--leaf-pale);
 }
 
 .post-toc-title {
@@ -912,7 +925,7 @@ main {
 .post-toc a {
   color: var(--ink);
   font-weight: 600;
-  text-decoration-color: #b9c0b0;
+  text-decoration-color: var(--line-strong);
 }
 
 .post-toc a:hover {
@@ -924,9 +937,9 @@ main {
   max-width: 40rem;
   margin-top: 0.75rem;
   padding: 1.5rem;
-  border: 1px solid #cfe3a8;
+  border: 1px solid var(--line);
   border-radius: 1rem;
-  background: #eef6dc;
+  background: var(--leaf-pale);
 }
 
 .post-help h2 {
@@ -968,7 +981,7 @@ main {
   align-items: center;
   min-height: 2.5rem;
   padding: 0.4rem 1rem;
-  border: 1px solid #d5d9d2;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--raised);
   color: var(--ink);
@@ -1118,6 +1131,7 @@ main {
 }
 
 .shop-status-word {
+  color: var(--ink);
   padding: 0.15rem 0.6rem;
   border-radius: 0.3rem;
   background: var(--stone);
@@ -1128,6 +1142,17 @@ main {
   background: var(--brand);
 }
 
+/* On the lime page top, lime and pale leaf would disappear. */
+.home-hero .shop-status-word {
+  background: var(--ink);
+  color: var(--on-dark);
+}
+
+.home-hero .shop-status[data-state="open"] .shop-status-word {
+  background: var(--bg);
+  color: var(--ink);
+}
+
 .shop-status a {
   font-weight: 650;
 }
@@ -1135,6 +1160,8 @@ main {
 /* The shop window: white glass, a dark shelf, and the price tag hung from the
    top edge. The one loud element on the page. */
 .shop-window {
+  --accent: #2f6b16;
+  --muted: #56614f;
   position: relative;
   align-self: start;
   display: grid;
@@ -1231,13 +1258,13 @@ main {
 }
 
 .shop-window:has(.shop-window-link:focus-visible) {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--ink);
   outline-offset: 4px;
 }
 
 .shop-window .offer-deadline:not(.is-urgent),
 .shop-window .offer-note {
-  color: #dfe6d6;
+  color: var(--on-dark-muted);
 }
 
 .shop-window-call {
@@ -1249,7 +1276,7 @@ main {
   min-height: 3rem;
   padding: 0.6rem 1.2rem;
   border-radius: 999px;
-  background: #fff;
+  background: var(--raised);
   color: var(--ink);
   font-weight: 700;
   line-height: 1.2;
@@ -1303,7 +1330,14 @@ main {
   }
 }
 
-/* Two guides from the blog, along the foot of the hero. */
+/* Too narrow for two buttons side by side. */
+@media (max-width: 345px) {
+  .home-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* Two guides from the blog, at the foot of the news. */
 .home-guides {
   display: grid;
   gap: 0.9rem 2.5rem;
@@ -1312,23 +1346,12 @@ main {
   border-top: 2px solid var(--ink);
 }
 
-.home-guides-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.2rem 1rem;
-}
-
-.home-guides h2 {
+.home-guides h3 {
   font-size: 1.2rem;
   font-weight: 740;
   line-height: 1.3;
 }
 
-.home-guides-head a {
-  font-weight: 650;
-}
 
 .home-guides ul {
   display: grid;
@@ -1345,7 +1368,7 @@ main {
   color: var(--ink);
   font-weight: 650;
   line-height: 1.35;
-  text-decoration-color: #b9c0b0;
+  text-decoration-color: var(--line-strong);
 }
 
 .home-guides li a:hover {
@@ -1473,10 +1496,18 @@ main {
   margin-top: 0.35rem;
 }
 
+/* Every other section sits on pale leaf. */
+.band-pale {
+  padding-block: clamp(2.75rem, 6vw, 4.5rem);
+  background: var(--leaf-pale);
+}
+
+.page-section:has(+ .band-pale) {
+  padding-bottom: clamp(2.75rem, 6vw, 4.5rem);
+}
+
 /* Post office band */
 .post-office {
-  background: var(--ink);
-  color: var(--bg);
   padding-block: clamp(2rem, 4.5vw, 3rem);
 }
 
@@ -1496,7 +1527,7 @@ main {
 .post-office p {
   max-width: 40rem;
   margin-top: 0.5rem;
-  color: rgba(247, 248, 243, 0.78);
+  color: var(--muted);
 }
 
 .post-office-icon {
@@ -1505,9 +1536,9 @@ main {
   justify-content: center;
   width: 3.25rem;
   height: 3.25rem;
-  border: 2px solid var(--brand);
+  border: 2px solid var(--accent);
   border-radius: 999px;
-  color: var(--brand);
+  color: var(--accent);
 }
 
 .post-office-icon .service-icon-svg {
@@ -1517,17 +1548,10 @@ main {
 
 .post-office-link {
   justify-self: start;
-  color: var(--brand);
   font-weight: 700;
 }
 
-.post-office-link:hover {
-  color: #b5dd6f;
-}
 
-.post-office-link:focus-visible {
-  outline-color: var(--brand);
-}
 
 /* Shared section rhythm on the home page */
 .page-section {
@@ -1719,12 +1743,6 @@ main {
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
 
-  .home-guides-head {
-    display: grid;
-    justify-content: start;
-    align-content: start;
-  }
-
   .home-guides ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1773,8 +1791,8 @@ main {
 }
 
 /* Services page */
-.services-hero h1 {
-  font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+.services-hero + .repairs {
+  margin-top: 0;
 }
 
 .needs {
@@ -1799,18 +1817,16 @@ main {
   align-items: center;
   min-height: 3rem;
   padding: 0.65rem 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid rgba(22, 35, 15, 0.3);
   color: var(--ink);
   font-size: 1.125rem;
   font-weight: 640;
   line-height: 1.3;
-  text-decoration-color: var(--brand);
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1px;
 }
 
 .needs a:hover {
-  color: var(--accent);
-  text-decoration-color: currentColor;
+  text-decoration-thickness: 3px;
 }
 
 .service-note {
@@ -1827,8 +1843,6 @@ main {
 
 .repairs {
   padding-block: clamp(2.25rem, 5vw, 4rem);
-  border-block: 1px solid var(--line);
-  background: var(--raised);
 }
 
 .repairs-grid {
@@ -1899,7 +1913,7 @@ main {
   left: calc(var(--part) * 0.07);
   width: calc(var(--part) * 0.86);
   height: 100%;
-  border-inline: 1.5px dashed #a9b39d;
+  border-inline: 1.5px dashed var(--muted);
 }
 
 .phone-parts svg {
@@ -2039,13 +2053,9 @@ main {
 }
 
 .service-item:target {
-  background: linear-gradient(to right, rgba(141, 193, 56, 0.18), transparent 70%);
+  background: var(--leaf-pale);
 }
 
-.post-office .service-note {
-  margin-top: 0.25rem;
-  color: var(--brand);
-}
 
 /* Phones: text runs under the icon, and the call bar stands in for the phone links. */
 @media (max-width: 759px) {
@@ -2297,16 +2307,6 @@ main {
   margin-top: 1rem;
 }
 
-/* Both sit on the dark band here, where the usual greys would disappear. */
-.post-office .service-prices dl div,
-.post-office .service-faq details {
-  border-color: rgba(247, 248, 243, 0.25);
-}
-
-.post-office .service-prices dt span {
-  color: inherit;
-}
-
 /* Offers: each product sits on a white shelf with a hanging price tag. */
 .offer-list {
   --deadline: #b8321a;
@@ -2469,13 +2469,13 @@ main {
   text-decoration: none;
 }
 
-.offer-call:focus-visible {
-  outline-color: var(--brand);
-}
-
 /* The price tag: the outer element places and tilts it; the card is the notched,
    punched tag; the stub hangs under it like a tear-off coupon. */
 .offer-tag {
+  --tag: var(--ink);
+  --tag-text: var(--brand);
+  --tag-label: var(--brand);
+  --tag-label-text: var(--ink);
   grid-area: tag;
   justify-self: end;
   position: relative;
@@ -2495,8 +2495,8 @@ main {
   gap: 0.2rem;
   min-width: 9.75rem;
   padding: 0.6rem 0.95rem 0.6rem calc(var(--notch) + 1rem);
-  background: var(--brand);
-  color: var(--ink);
+  background: var(--tag);
+  color: var(--tag-text);
   border-radius: 0 0.45rem 0.45rem 0;
   clip-path: polygon(var(--notch) 0, 100% 0, 100% 100%, var(--notch) 100%, 0 50%);
   -webkit-mask: radial-gradient(circle at calc(var(--notch) + 0.15rem) 50%, transparent var(--hole), #000 calc(var(--hole) + 0.5px));
@@ -2519,8 +2519,8 @@ main {
 .offer-tag-cut {
   padding: 0.1rem 0.4rem;
   border-radius: 0.25rem;
-  background: var(--ink);
-  color: var(--brand);
+  background: var(--tag-label);
+  color: var(--tag-label-text);
   font-weight: 800;
 }
 
@@ -2554,10 +2554,11 @@ main {
 .offer-stub {
   margin-right: 0.55rem;
   padding: 0.4rem 0.75rem 0.35rem;
-  border-top: 2px dashed var(--brand);
+  border: 1.5px solid var(--tag-label-text);
+  border-top: 2px dashed var(--tag);
   border-radius: 0 0 0.4rem 0.4rem;
-  background: var(--ink);
-  color: var(--brand);
+  background: var(--tag-label);
+  color: var(--tag-label-text);
   font-size: 0.9rem;
   font-weight: 750;
   line-height: 1.2;
@@ -2712,17 +2713,10 @@ main {
   margin-top: 0.25rem;
 }
 
-/* Offers sit right under the homepage hero, before the post office band. */
-.home-offers {
-  padding-bottom: clamp(2.75rem, 6vw, 4.5rem);
-}
-
 /* Contact page */
 .contact-layout {
   display: grid;
   gap: 2rem;
-  padding-top: 1.5rem;
-  border-top: 2px solid var(--ink);
 }
 
 .contact-address {
@@ -2807,12 +2801,20 @@ main {
     box-shadow: none;
   }
 
-  .visit-map {
+  .visit-map,
+  .footer-logo {
     display: none;
   }
 
-  a {
+  a,
+  .site-footer a,
+  .legal {
     color: black;
+  }
+
+  .offer-tag {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 
@@ -2823,7 +2825,8 @@ main {
 }
 
 .print-body {
-  background: #e9ece4;
+  display: flow-root;
+  background: var(--leaf-pale);
 }
 
 .poster-tools {
@@ -2872,7 +2875,7 @@ main {
 .poster-shelf {
   position: relative;
   min-height: 0;
-  background: #fff;
+  background: var(--raised);
   border: 0.5mm solid var(--line);
   border-radius: 5mm;
 }
@@ -2896,7 +2899,12 @@ main {
   flex-direction: row-reverse;
 }
 
+/* Paper keeps the lime tag: it stands on white, and a dark one drinks ink. */
 .poster-price .offer-tag {
+  --tag: var(--brand);
+  --tag-text: var(--ink);
+  --tag-label: var(--ink);
+  --tag-label-text: var(--brand);
   font-size: 2.1em;
 }
 
@@ -2972,7 +2980,7 @@ main {
   gap: 1.25rem 2.5rem;
   margin-block: 2.5rem 3rem;
   padding: clamp(1.25rem, 4vw, 2rem);
-  background: #fff;
+  background: var(--raised);
   border: 2px solid var(--ink);
   border-radius: 1rem;
 }

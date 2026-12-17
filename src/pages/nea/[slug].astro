@@ -110,18 +110,22 @@ function shouldShowExcerpt(title: string, excerpt: string): boolean {
 >
   <div class="read-progress" data-read-progress aria-hidden="true"><span></span></div>
 
-  <article class="page-hero post-article" data-article>
-    <div class="wrap post-layout">
-      <header>
-        <p class="post-kicker">
-          {label && post.kind && <a href={newsKindPath(post.kind)}>{label}</a>}
-          <time datetime={post.publishedAt}>{formatPostDate(post.publishedAt)}</time>
-          <span class="post-reading">{formatReadingTime(post.readingMinutes)}</span>
-        </p>
-        <h1>{post.title}</h1>
-        {showExcerpt && <p class="lede">{post.excerpt}</p>}
-      </header>
+  <article class="post-article" data-article>
+    <header class="page-hero">
+      <div class="wrap">
+        <div class="post-head">
+          <p class="post-kicker">
+            {label && post.kind && <a href={newsKindPath(post.kind)}>{label}</a>}
+            <time datetime={post.publishedAt}>{formatPostDate(post.publishedAt)}</time>
+            <span class="post-reading">{formatReadingTime(post.readingMinutes)}</span>
+          </p>
+          <h1>{post.title}</h1>
+          {showExcerpt && <p class="lede">{post.excerpt}</p>}
+        </div>
+      </div>
+    </header>
 
+    <div class="wrap post-layout">
       <figure class="post-hero-figure">
         <PostCover src={post.imageUrl} alt={post.imageAlt ?? ""} variant="hero" />
       </figure>

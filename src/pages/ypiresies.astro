@@ -39,7 +39,7 @@ const others = services.filter((service) => service !== repairs && service !== p
 
   {
     repairs && (
-      <section class="repairs" id={repairs.id} aria-labelledby={`${repairs.id}-title`}>
+      <section class="repairs band-pale" id={repairs.id} aria-labelledby={`${repairs.id}-title`}>
         <div class="wrap repairs-grid">
           <div>
             <h2 id={`${repairs.id}-title`}>{repairs.title}</h2>
@@ -105,7 +105,7 @@ const others = services.filter((service) => service !== repairs && service !== p
 
   {
     postOffice && (
-      <section class="post-office" id={postOffice.id} aria-labelledby={`${postOffice.id}-title`}>
+      <section class="post-office band-pale" id={postOffice.id} aria-labelledby={`${postOffice.id}-title`}>
         <div class="wrap post-office-inner">
           <span class="post-office-icon">
             <ServiceIcon id={postOffice.id} />
