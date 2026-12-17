@@ -6,9 +6,11 @@ import { getSpecialHours } from "../sanity/hours";
 interface Props {
   /** One line («Ανοιχτά μέχρι τις 21:00 σήμερα») that links to the full sign. */
   compact?: boolean;
+  /** Where the full sign is, for the compact one on pages without it. */
+  hoursHref?: string;
 }
 
-const { compact = false } = Astro.props;
+const { compact = false, hoursHref = "#orario" } = Astro.props;
 const schedulePayload = schedule.map((row) => ({
   days: [...row.days],
   opens: row.opens,
@@ -26,7 +28,7 @@ const listed = specials.filter((item) => item.from <= listUntil);
     <p class="shop-status" data-door-sign data-schedule={JSON.stringify(schedulePayload)} data-specials={specialsPayload}>
       <strong class="shop-status-word" data-sign-word>Ωράριο</strong>
       <span data-sign-detail hidden />
-      <a href="#orario">Όλες οι ώρες</a>
+      <a href={hoursHref}>Όλες οι ώρες</a>
     </p>
   ) : (
     <section

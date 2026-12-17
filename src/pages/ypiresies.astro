@@ -1,91 +1,138 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import DoorSign from "../components/DoorSign.astro";
+import PhoneParts from "../components/PhoneParts.astro";
+import ServiceDetails from "../components/ServiceDetails.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
-import { pagesOfService, servicePagePath } from "../data/service-pages";
+import { customerNeeds, pagesOfService, servicePagePath } from "../data/service-pages";
 import { pages, phoneHref, site } from "../data/site";
-import { formatPrice } from "../sanity/offers";
 import { getServices } from "../sanity/services";
 
 const services = await getServices();
+// Repairs lead and the post office closes the page; the rest keep their order between them.
+const repairs = services.find((service) => service.id === "episkeves");
+const postOffice = services.find((service) => service.id === "taxydromeio");
+const others = services.filter((service) => service !== repairs && service !== postOffice);
 ---
 
 <BaseLayout title={pages.services.title} description={pages.services.description} path="/ypiresies/">
-  <header class="page-hero">
+  <header class="page-hero services-hero">
     <div class="wrap">
       <h1>Υπηρεσίες</h1>
       <p class="lede">
         Υπολογιστές, κινητά, επισκευές, εκτυπώσεις, δικτύωση και το ταχυδρομείο μέσα στο κατάστημα.
       </p>
+      <nav class="needs" aria-labelledby="needs-heading">
+        <h2 id="needs-heading">Τι σας φέρνει στο κατάστημα;</h2>
+        <ul>
+          {
+            customerNeeds.map((need) => (
+              <li>
+                <a href={need.href}>{need.text}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
     </div>
   </header>
 
-  <div class="wrap">
-    <div class="service-rows">
-      {
-        services.map((service) => (
-          <article class="service-row" id={service.id} aria-labelledby={`${service.id}-title`}>
-            <div class="service-row-head">
-              <span class="service-row-icon">
-                <ServiceIcon id={service.id} />
-              </span>
-              <div>
-                <h2 id={`${service.id}-title`}>{service.title}</h2>
-                {service.highlight && <p class="service-row-note">{service.highlight}</p>}
-              </div>
+  {
+    repairs && (
+      <section class="repairs" id={repairs.id} aria-labelledby={`${repairs.id}-title`}>
+        <div class="wrap repairs-grid">
+          <div>
+            <h2 id={`${repairs.id}-title`}>{repairs.title}</h2>
+            {repairs.highlight && <p class="service-note">{repairs.highlight}</p>}
+            <p class="repairs-body">{repairs.body}</p>
+            <ul class="repairs-links">
+              {pagesOfService(repairs.id).map((page) => (
+                <li>
+                  <a href={servicePagePath(page)}>{page.linkText ?? page.name}</a>
+                  {page.teaser && <p>{page.teaser}</p>}
+                </li>
+              ))}
+            </ul>
+            <p class="repairs-promise">Σας λέμε την τιμή πριν από την επισκευή.</p>
+            <div class="actions">
+              <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
             </div>
-            <div class="service-row-body">
-              <p>{service.body}</p>
-              {pagesOfService(service.id).length > 0 && (
-                <ul class="service-row-links">
-                  {pagesOfService(service.id).map((page) => (
-                    <li>
-                      <a href={servicePagePath(page)}>{page.name}</a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {service.prices.length > 0 && (
-                <div class="service-prices">
-                  <h3>Ενδεικτικές τιμές με ΦΠΑ</h3>
-                  <dl>
-                    {service.prices.map((item) => (
-                      <div>
-                        <dt>
-                          {item.label}
-                          {item.note && <span>{item.note}</span>}
-                        </dt>
-                        <dd>
-                          {item.startsAt && "από "}
-                          {formatPrice(item.price)}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              )}
-              {service.faq.length > 0 && (
-                <div class="service-faq">
-                  <h3>Συχνές ερωτήσεις</h3>
-                  {service.faq.map((item) => (
-                    <details>
-                      <summary>{item.question}</summary>
-                      <p>{item.answer}</p>
-                    </details>
-                  ))}
-                </div>
-              )}
-            </div>
-          </article>
-        ))
-      }
-    </div>
+            <ServiceDetails service={repairs} />
+          </div>
+          <PhoneParts />
+        </div>
+      </section>
+    )
+  }
 
-    <div class="page-cta">
-      <p>Οι τιμές και η διαθεσιμότητα δίνονται στο κατάστημα και τηλεφωνικά.</p>
-      <div class="actions">
-        <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
-        <a class="btn btn-ghost" href="/epikoinonia/">Επικοινωνία</a>
-      </div>
+  <div class="wrap service-grid">
+    {
+      others.map((service) => {
+        const links = pagesOfService(service.id);
+        const isWide = service.prices.length > 0 || service.faq.length > 0;
+        return (
+          <section
+            class:list={["service-item", isWide && "service-item-wide"]}
+            id={service.id}
+            aria-labelledby={`${service.id}-title`}
+          >
+            <span class="service-item-icon">
+              <ServiceIcon id={service.id} />
+            </span>
+            <div>
+              <h2 id={`${service.id}-title`}>{service.title}</h2>
+              {service.highlight && <p class="service-note">{service.highlight}</p>}
+              <p>{service.body}</p>
+              <ul class="service-item-links">
+                {links.map((page) => (
+                  <li>
+                    <a href={servicePagePath(page)}>{page.linkText ?? page.name}</a>
+                  </li>
+                ))}
+                {links.length === 0 && (
+                  <li class="service-item-ask">
+                    <a href={phoneHref}>Ρωτήστε μας στο {site.phoneDisplay}</a>
+                  </li>
+                )}
+              </ul>
+              <ServiceDetails service={service} />
+            </div>
+          </section>
+        );
+      })
+    }
+  </div>
+
+  {
+    postOffice && (
+      <section class="post-office" id={postOffice.id} aria-labelledby={`${postOffice.id}-title`}>
+        <div class="wrap post-office-inner">
+          <span class="post-office-icon">
+            <ServiceIcon id={postOffice.id} />
+          </span>
+          <div>
+            <h2 id={`${postOffice.id}-title`}>{postOffice.title}</h2>
+            {postOffice.highlight && <p class="service-note">{postOffice.highlight}</p>}
+            <p>{postOffice.body}</p>
+            {pagesOfService(postOffice.id).map((page) => page.teaser && <p>{page.teaser}</p>)}
+            <ServiceDetails service={postOffice} />
+          </div>
+          {pagesOfService(postOffice.id).map((page) => (
+            <a class="post-office-link" href={servicePagePath(page)}>
+              {page.linkText ?? page.name}
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <div class="wrap page-cta">
+    <p>Οι τιμές και η διαθεσιμότητα δίνονται στο κατάστημα και τηλεφωνικά.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+      <a class="btn btn-ghost" href="/epikoinonia/">Επικοινωνία</a>
     </div>
+    <DoorSign compact hoursHref="/#orario" />
   </div>
 </BaseLayout>

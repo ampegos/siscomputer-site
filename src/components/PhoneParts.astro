@@ -1,0 +1,74 @@
+---
+/**
+ * A phone taken apart on the bench: glass, battery and body, each beside the
+ * repair it stands for. The repairs are those of /ypiresies/episkevi-kiniton/.
+ * The layers lift apart once, when the drawing first comes into view.
+ */
+const iso = "matrix(0.87 0.3 -0.87 0.3 201 16)";
+const bodyDepth = [18, 15, 12, 9, 6, 3];
+---
+
+<ul class="phone-parts" data-phone-parts>
+  <li>
+    <svg viewBox="0 0 310 130" aria-hidden="true" focusable="false">
+      <g class="phone-part-edge" transform="translate(0 5)">
+        <rect transform={iso} width="110" height="220" rx="20"></rect>
+      </g>
+      <g transform={iso}>
+        <rect class="phone-part-glass" width="110" height="220" rx="20"></rect>
+        <rect class="phone-part-dark" x="38" y="10" width="34" height="9" rx="4.5"></rect>
+      </g>
+    </svg>
+    <p><strong>Οθόνη</strong> Σπασμένο τζάμι ή οθόνη που δεν δείχνει σωστά.</p>
+  </li>
+  <li>
+    <svg viewBox="0 0 310 130" aria-hidden="true" focusable="false">
+      <g class="phone-part-edge" transform="translate(0 8)">
+        <rect transform={iso} x="18" y="42" width="74" height="136" rx="8"></rect>
+      </g>
+      <g transform={iso}>
+        <rect class="phone-part-cell" x="18" y="42" width="74" height="136" rx="8"></rect>
+        <rect class="phone-part-charge" x="28" y="140" width="54" height="28" rx="3"></rect>
+        <path class="phone-part-line" d="M42 42V28h26v14"></path>
+      </g>
+    </svg>
+    <p><strong>Μπαταρία</strong> Κινητό που αδειάζει γρήγορα ή κλείνει μόνο του.</p>
+  </li>
+  <li>
+    <svg viewBox="0 0 310 130" aria-hidden="true" focusable="false">
+      {
+        bodyDepth.map((depth) => (
+          <g class="phone-part-dark" transform={`translate(0 ${depth})`}>
+            <rect transform={iso} width="110" height="220" rx="20" />
+          </g>
+        ))
+      }
+      <g transform={iso}>
+        <rect class="phone-part-body" width="110" height="220" rx="20"></rect>
+        <rect class="phone-part-bay" x="16" y="40" width="78" height="140" rx="10"></rect>
+      </g>
+      <g transform="translate(0 10)">
+        <path class="phone-part-port" transform={iso} d="M42 220h26"></path>
+      </g>
+    </svg>
+    <p><strong>Θύρα φόρτισης</strong> Κινητό που δεν φορτίζει ή χάνει επαφή.</p>
+  </li>
+</ul>
+
+<script>
+  const parts = document.querySelector<HTMLElement>("[data-phone-parts]");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Already on screen: leave it open, so it never closes in front of the visitor.
+  if (parts && !still && "IntersectionObserver" in window && parts.getBoundingClientRect().top > window.innerHeight) {
+    parts.classList.add("is-closed");
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        parts.classList.remove("is-closed");
+        observer.disconnect();
+      },
+      { threshold: 0.45 },
+    );
+    observer.observe(parts);
+  }
+</script>
