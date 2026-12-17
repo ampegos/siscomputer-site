@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import FilmSheet from "../../components/FilmSheet.astro";
 import DoorSign from "../../components/DoorSign.astro";
 import { servicePagePath, servicePages, type ServicePage } from "../../data/service-pages";
 import { canonicalUrl, mapsUrl, phoneHref, site } from "../../data/site";
@@ -14,7 +15,12 @@ interface Props {
 
 const { page } = Astro.props;
 const path = servicePagePath(page);
-const others = servicePages.filter((item) => item !== page);
+// The pages of the same service come first.
+const others = servicePages
+  .filter((item) => item !== page)
+  .sort((a, b) => Number(b.serviceId === page.serviceId) - Number(a.serviceId === page.serviceId));
+/** A paragraph that ends in «:» introduces the list, so it goes above it. */
+const leadsIn = (section: ServicePage["sections"][number]) => Boolean(section.paragraphs?.at(-1)?.endsWith(":"));
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
@@ -40,17 +46,20 @@ const jsonLd = JSON.stringify({
 
 <BaseLayout title={page.title} description={page.description} path={path} extraJsonLd={jsonLd}>
   <header class="page-hero">
-    <div class="wrap">
-      <p class="service-back"><a href="/ypiresies/">Όλες οι υπηρεσίες</a></p>
-      <h1 class="service-page-title">{page.heading}</h1>
-      <p class="lede">{page.lede}</p>
-      <div class="actions">
-        <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
-        <a class="btn btn-ghost" href={mapsUrl} rel="noopener noreferrer" target="_blank">
-          Οδηγίες στον χάρτη
-          <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
-        </a>
+    <div class:list={["wrap", page.figure && "service-hero-figure"]}>
+      <div>
+        <p class="service-back"><a href="/ypiresies/">Όλες οι υπηρεσίες</a></p>
+        <h1 class="service-page-title">{page.heading}</h1>
+        <p class="lede">{page.lede}</p>
+        <div class="actions">
+          <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+          <a class="btn btn-ghost" href={mapsUrl} rel="noopener noreferrer" target="_blank">
+            Οδηγίες στον χάρτη
+            <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
+          </a>
+        </div>
       </div>
+      {page.figure === "film" && <FilmSheet />}
     </div>
   </header>
 
@@ -61,6 +70,7 @@ const jsonLd = JSON.stringify({
           page.sections.map((section) => (
             <>
               <h2>{section.heading}</h2>
+              {leadsIn(section) && section.paragraphs?.map((text) => <p>{text}</p>)}
               {section.list && (
                 <ul>
                   {section.list.map((item) => (
@@ -75,7 +85,7 @@ const jsonLd = JSON.stringify({
                   ))}
                 </ol>
               )}
-              {section.paragraphs?.map((text) => <p>{text}</p>)}
+              {!leadsIn(section) && section.paragraphs?.map((text) => <p>{text}</p>)}
             </>
           ))
         }
