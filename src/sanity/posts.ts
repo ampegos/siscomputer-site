@@ -26,6 +26,7 @@ export type PostSummary = {
 };
 
 export type Post = PostSummary & {
+  updatedAt?: string;
   body: PortableTextBlock[];
 };
 
@@ -47,6 +48,7 @@ const postQuery = `*[_type == "post" && slug.current == $slug][0] {
   kind,
   mainImage,
   "textLength": length(pt::text(body)),
+  _updatedAt,
   body
 }`;
 
@@ -117,9 +119,10 @@ export async function getPost(slug: string): Promise<Post | null> {
   const raw = await sanityClient.fetch<unknown>(postQuery, { slug });
   const summary = parseSummary(raw, 1600);
   if (!summary || !raw || typeof raw !== "object") return null;
-  const body = (raw as { body?: unknown }).body;
+  const { body, _updatedAt } = raw as { body?: unknown; _updatedAt?: unknown };
   return {
     ...summary,
+    updatedAt: typeof _updatedAt === "string" ? _updatedAt : undefined,
     body: Array.isArray(body) ? (body as PortableTextBlock[]) : [],
   };
 }

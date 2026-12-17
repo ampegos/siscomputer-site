@@ -1787,6 +1787,41 @@ main {
   line-height: 1.6;
 }
 
+.service-row-links {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+  font-weight: 650;
+}
+
+.service-back {
+  margin-bottom: 0.75rem;
+  font-weight: 650;
+}
+
+.page-hero .service-page-title {
+  max-width: 24ch;
+}
+
+.service-page-help {
+  margin-top: 2.25rem;
+}
+
+.service-more {
+  margin-top: 2.25rem;
+}
+
+.service-more h2 {
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.service-more ul {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
 .service-row:target {
   background: linear-gradient(to right, rgba(141, 193, 56, 0.18), transparent 70%);
 }
