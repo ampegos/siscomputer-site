@@ -1441,6 +1441,38 @@ main {
   color: inherit;
 }
 
+.door-sign-special {
+  margin-top: 1.75rem;
+}
+
+.door-sign-special h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.door-sign-special .door-sign-week {
+  margin-top: 0.5rem;
+}
+
+.door-sign-reason {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 450;
+}
+
+/* A message from the shop, above the header of every page. */
+.site-notice {
+  padding-block: 0.6rem;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 620;
+  line-height: 1.4;
+}
+
+.site-notice p + p {
+  margin-top: 0.35rem;
+}
+
 /* Post office band */
 .post-office {
   background: var(--ink);

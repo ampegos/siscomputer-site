@@ -7,6 +7,7 @@ import { articleNoteType } from "./src/sanity/schemaTypes/articleNote";
 import { offerType } from "./src/sanity/schemaTypes/offer";
 import { offerStatsType } from "./src/sanity/schemaTypes/offerStats";
 import { postType } from "./src/sanity/schemaTypes/post";
+import { specialHoursType } from "./src/sanity/schemaTypes/specialHours";
 
 export default defineConfig({
   name: "siscomputer",
@@ -22,11 +23,12 @@ export default defineConfig({
             S.documentTypeListItem("post").title("Νέα και ανακοινώσεις"),
             S.documentTypeListItem("articleNote").title("Σημειώσεις για άρθρα"),
             S.documentTypeListItem("offer").title("Προσφορές"),
+            S.documentTypeListItem("specialHours").title("Αργίες και έκτακτο ωράριο"),
           ]),
     }),
   ],
   schema: {
-    types: [postType, articleNoteType, offerType, offerStatsType],
+    types: [postType, articleNoteType, offerType, offerStatsType, specialHoursType],
   },
   document: {
     actions: (previous, context) => {
