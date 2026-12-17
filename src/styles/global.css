@@ -1,15 +1,19 @@
 :root {
   --bg: #ffffff;
   --raised: #ffffff;
-  --leaf-pale: #edf5df;
+  --shelf: #f1f4ef;
   --ink: #16230f;
   --muted: #56614f;
-  --line: #d5dfc8;
-  --line-strong: #b3c19f;
-  --stone: var(--leaf-pale);
+  --line: #dde2d9;
+  --line-strong: #b5beae;
+  --stone: var(--shelf);
   --on-dark: #ffffff;
-  --on-dark-muted: #cfdac3;
+  --on-dark-muted: #e6eedd;
   --accent: #2f6b16;
+  --accent-dark: #245410;
+  /* Only for price tags: where there is yellow, there is a price. */
+  --price: #ffd91a;
+  /* The lime of the two drawings (the phone in layers, the film sheet). */
   --brand: #8dc138;
   --max: 72rem;
   color-scheme: light;
@@ -166,7 +170,8 @@ p,
 }
 
 .nav a[aria-current="page"] {
-  background: var(--brand);
+  background: var(--shelf);
+  color: var(--accent);
 }
 
 .header-facebook {
@@ -197,7 +202,7 @@ p,
 .header-phone {
   display: none;
   color: white;
-  background: var(--ink);
+  background: var(--accent);
   text-decoration: none;
   font-weight: 700;
   border-radius: 999px;
@@ -208,20 +213,16 @@ p,
 
 .header-phone:hover {
   text-decoration: none;
-  background: #000;
+  background: var(--accent-dark);
 }
 
 main {
   padding-bottom: 1.5rem;
 }
 
-/* The painted shopfront: the top of every page. Leaf green and moss are too
-   weak on lime, so inside it every text, link and outline is ink. */
 .page-hero,
 .home-hero {
-  --accent: var(--ink);
-  --muted: var(--ink);
-  background: var(--brand);
+  background: var(--shelf);
 }
 
 .page-hero + * {
@@ -274,12 +275,12 @@ main {
 }
 
 .btn-primary {
-  background: var(--ink);
+  background: var(--accent);
   color: #fff;
 }
 
 .btn-primary:hover {
-  background: #000;
+  background: var(--accent-dark);
   color: #fff;
   text-decoration: none;
 }
@@ -333,17 +334,11 @@ main {
 .site-footer {
   margin-top: clamp(2rem, 6vw, 4rem);
   padding: 2.25rem 0 calc(2rem + 4.6rem + env(safe-area-inset-bottom));
-  background: var(--ink);
-  color: var(--on-dark);
+  border-top: 1px solid var(--line);
 }
 
 .site-footer a {
-  color: var(--on-dark);
-  text-decoration-color: var(--brand);
-}
-
-.site-footer a:focus-visible {
-  outline-color: var(--brand);
+  color: var(--ink);
 }
 
 .footer-grid {
@@ -376,8 +371,8 @@ main {
   gap: 0.5rem 1.5rem;
   margin-top: 1.5rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--muted);
-  color: var(--on-dark-muted);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 0.95rem;
 }
 
@@ -396,10 +391,10 @@ main {
   justify-content: center;
   min-height: 3.15rem;
   padding: 0.8rem 1rem;
-  background: var(--ink);
+  background: var(--accent);
   color: white;
   border-radius: 999px;
-  /* The white edge keeps it visible over the ink footer. */
+  /* The white edge keeps it apart from the green band and the green buttons. */
   box-shadow: 0 0 0 2px var(--bg);
   font-weight: 700;
   text-decoration: none;
@@ -415,7 +410,7 @@ main {
 }
 
 .callbar:hover {
-  background: #000;
+  background: var(--accent-dark);
   text-decoration: none;
 }
 
@@ -438,11 +433,13 @@ main {
 
 .callbar:focus-visible,
 .btn-primary:focus-visible,
-.header-phone:focus-visible,
+.header-phone:focus-visible {
+  outline-color: var(--ink);
+}
 
 ::selection {
-  background: var(--brand);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-dark);
 }
 
 @media (min-width: 560px) {
@@ -513,7 +510,7 @@ main {
   width: 100%;
   aspect-ratio: 16 / 10;
   padding: 1.35rem 1.75rem;
-  background: var(--leaf-pale);
+  background: var(--shelf);
 }
 
 .post-placeholder-logo {
@@ -650,7 +647,7 @@ main {
 .post-body blockquote {
   margin: 0;
   padding-left: 1rem;
-  border-left: 3px solid var(--brand);
+  border-left: 3px solid var(--accent);
   color: var(--muted);
 }
 
@@ -741,13 +738,13 @@ main {
 }
 
 .news-chip[aria-current="page"] {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
 }
 
 .news-chip[aria-current="page"] .news-chip-count {
-  color: var(--brand);
+  color: var(--on-dark);
 }
 
 .post-reading {
@@ -886,7 +883,7 @@ main {
 .read-progress span {
   display: block;
   height: 100%;
-  background: var(--brand);
+  background: var(--accent);
   transform: scaleX(0);
   transform-origin: 0 50%;
 }
@@ -907,9 +904,9 @@ main {
 .post-toc {
   max-width: 40rem;
   padding: 1.1rem 1.35rem;
-  border-left: 3px solid var(--brand);
+  border-left: 3px solid var(--accent);
   border-radius: 0 0.6rem 0.6rem 0;
-  background: var(--leaf-pale);
+  background: var(--shelf);
 }
 
 .post-toc-title {
@@ -939,7 +936,7 @@ main {
   padding: 1.5rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
-  background: var(--leaf-pale);
+  background: var(--shelf);
 }
 
 .post-help h2 {
@@ -1139,29 +1136,22 @@ main {
 }
 
 .shop-status[data-state="open"] .shop-status-word {
-  background: var(--brand);
-}
-
-/* On the lime page top, lime and pale leaf would disappear. */
-.home-hero .shop-status-word {
-  background: var(--ink);
+  background: var(--accent);
   color: var(--on-dark);
 }
 
-.home-hero .shop-status[data-state="open"] .shop-status-word {
+/* The home page top is grey already, so the closed sign is white there. */
+.home-hero .shop-status:not([data-state="open"]) .shop-status-word {
   background: var(--bg);
-  color: var(--ink);
 }
 
 .shop-status a {
   font-weight: 650;
 }
 
-/* The shop window: white glass, a dark shelf, and the price tag hung from the
+/* The shop window: white glass, a green shelf, and the price tag hung from the
    top edge. The one loud element on the page. */
 .shop-window {
-  --accent: #2f6b16;
-  --muted: #56614f;
   position: relative;
   align-self: start;
   display: grid;
@@ -1211,13 +1201,13 @@ main {
 }
 
 .shop-window-shelf {
-  --deadline: #ffab96;
+  --deadline: #ffd9cf;
   display: grid;
   gap: 1rem 1.5rem;
   align-items: center;
   padding: 1.25rem 1.35rem 1.35rem;
   border-radius: 0 0 0.6rem 0.6rem;
-  background: var(--ink);
+  background: var(--accent);
   color: #fff;
 }
 
@@ -1277,7 +1267,7 @@ main {
   padding: 0.6rem 1.2rem;
   border-radius: 999px;
   background: var(--raised);
-  color: var(--ink);
+  color: var(--accent);
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
@@ -1285,13 +1275,13 @@ main {
 }
 
 .shop-window-call:hover {
-  background: var(--brand);
-  color: var(--ink);
+  background: var(--shelf);
+  color: var(--accent-dark);
   text-decoration: none;
 }
 
 .shop-window-call:focus-visible {
-  outline-color: var(--brand);
+  outline-color: var(--on-dark);
 }
 
 /* Phones: both buttons on one line and a smaller tag, so the offer shows on the first screen. */
@@ -1309,6 +1299,11 @@ main {
 
   .home-map-where {
     display: none;
+  }
+
+  /* The tag stays inside the screen edge. */
+  .shop-window .offer-tag {
+    right: -0.2rem;
   }
 
   .shop-window .offer-tag-card {
@@ -1397,7 +1392,8 @@ main {
 }
 
 .door-sign[data-state="open"] {
-  background: var(--brand);
+  --ink: var(--on-dark);
+  background: var(--accent);
 }
 
 .door-sign-state {
@@ -1427,7 +1423,7 @@ main {
   justify-content: space-between;
   gap: 0.1rem 1rem;
   padding: 0.6rem 0;
-  border-bottom: 1px solid rgba(22, 35, 15, 0.22);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
 
 .door-sign-week div:last-child {
@@ -1496,14 +1492,24 @@ main {
   margin-top: 0.35rem;
 }
 
-/* Every other section sits on pale leaf. */
+/* Every other section sits on shelf grey. */
 .band-pale {
   padding-block: clamp(2.75rem, 6vw, 4.5rem);
-  background: var(--leaf-pale);
+  background: var(--shelf);
 }
 
-.page-section:has(+ .band-pale) {
+.page-section:has(+ .band-pale),
+.page-section:has(+ .band-green) {
   padding-bottom: clamp(2.75rem, 6vw, 4.5rem);
+}
+
+/* The one green band. Links, icons, lines and outlines inside it turn white. */
+.band-green {
+  --accent: var(--on-dark);
+  --muted: var(--on-dark-muted);
+  --line: rgba(255, 255, 255, 0.35);
+  background: #2f6b16;
+  color: var(--on-dark);
 }
 
 /* Post office band */
@@ -1817,7 +1823,7 @@ main {
   align-items: center;
   min-height: 3rem;
   padding: 0.65rem 0;
-  border-bottom: 1px solid rgba(22, 35, 15, 0.3);
+  border-bottom: 1px solid var(--line-strong);
   color: var(--ink);
   font-size: 1.125rem;
   font-weight: 640;
@@ -1826,7 +1832,8 @@ main {
 }
 
 .needs a:hover {
-  text-decoration-thickness: 3px;
+  color: var(--accent);
+  text-decoration-thickness: 2px;
 }
 
 .service-note {
@@ -2010,6 +2017,10 @@ main {
   }
 }
 
+.service-band {
+  background: var(--shelf);
+}
+
 .service-grid {
   display: grid;
   padding-block: clamp(1rem, 3vw, 2rem) clamp(2.25rem, 5vw, 3.5rem);
@@ -2053,7 +2064,7 @@ main {
 }
 
 .service-item:target {
-  background: var(--leaf-pale);
+  background: var(--bg);
 }
 
 
@@ -2455,7 +2466,7 @@ main {
   margin-top: 0.5rem;
   padding: 0.55rem 1.1rem;
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--accent);
   color: #fff;
   font-weight: 700;
   line-height: 1.2;
@@ -2464,7 +2475,7 @@ main {
 }
 
 .offer-call:hover {
-  background: #000;
+  background: var(--accent-dark);
   color: #fff;
   text-decoration: none;
 }
@@ -2472,10 +2483,10 @@ main {
 /* The price tag: the outer element places and tilts it; the card is the notched,
    punched tag; the stub hangs under it like a tear-off coupon. */
 .offer-tag {
-  --tag: var(--ink);
-  --tag-text: var(--brand);
-  --tag-label: var(--brand);
-  --tag-label-text: var(--ink);
+  --tag: var(--price);
+  --tag-text: var(--ink);
+  --tag-label: var(--ink);
+  --tag-label-text: var(--price);
   grid-area: tag;
   justify-self: end;
   position: relative;
@@ -2554,7 +2565,6 @@ main {
 .offer-stub {
   margin-right: 0.55rem;
   padding: 0.4rem 0.75rem 0.35rem;
-  border: 1.5px solid var(--tag-label-text);
   border-top: 2px dashed var(--tag);
   border-radius: 0 0 0.4rem 0.4rem;
   background: var(--tag-label);
@@ -2826,7 +2836,7 @@ main {
 
 .print-body {
   display: flow-root;
-  background: var(--leaf-pale);
+  background: var(--shelf);
 }
 
 .poster-tools {
@@ -2899,12 +2909,7 @@ main {
   flex-direction: row-reverse;
 }
 
-/* Paper keeps the lime tag: it stands on white, and a dark one drinks ink. */
 .poster-price .offer-tag {
-  --tag: var(--brand);
-  --tag-text: var(--ink);
-  --tag-label: var(--ink);
-  --tag-label-text: var(--brand);
   font-size: 2.1em;
 }
 

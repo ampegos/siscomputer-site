@@ -1,6 +1,6 @@
 /**
  * Share pictures for an offer, drawn at build time with satori and resvg: the
- * product on its white shelf with the green price tag, the savings stub and
+ * product on its white shelf with the yellow price tag, the savings stub and
  * the end date, the same look as the offer on the site.
  *
  * 1200×630 is what Facebook, Viber and WhatsApp show for a shared link;
@@ -19,7 +19,7 @@ type Style = Record<string, string | number>;
 
 const ink = "#16230f";
 const paper = "#f7f8f3";
-const brand = "#8dc138";
+const yellow = "#ffd91a";
 const muted = "#56614f";
 const line = "#dce0d4";
 
@@ -92,7 +92,7 @@ function tag(offer: Offer, scale: number): Node {
   const notch = s(30);
   const tagHeight = offer.oldPrice ? s(150) : s(118);
   const notchSvg = `data:image/svg+xml;base64,${Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${notch}" height="${tagHeight}"><polygon points="${notch},0 ${notch},${tagHeight} 0,${tagHeight / 2}" fill="${brand}"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${notch}" height="${tagHeight}"><polygon points="${notch},0 ${notch},${tagHeight} 0,${tagHeight / 2}" fill="${yellow}"/></svg>`,
   ).toString("base64")}`;
 
   return h(
@@ -110,7 +110,7 @@ function tag(offer: Offer, scale: number): Node {
           alignItems: "flex-end",
           justifyContent: "center",
           position: "relative",
-          background: brand,
+          background: yellow,
           color: ink,
           padding: `0 ${s(28)}px 0 ${s(40)}px`,
           borderRadius: `0 ${s(12)}px ${s(12)}px 0`,
@@ -135,7 +135,7 @@ function tag(offer: Offer, scale: number): Node {
                 "div",
                 {
                   background: ink,
-                  color: brand,
+                  color: yellow,
                   padding: `${s(2)}px ${s(9)}px`,
                   borderRadius: s(6),
                   fontWeight: 800,
@@ -163,8 +163,8 @@ function tag(offer: Offer, scale: number): Node {
           marginRight: s(14),
           padding: `${s(10)}px ${s(20)}px`,
           background: ink,
-          color: brand,
-          borderTop: `${s(3)}px dashed ${brand}`,
+          color: yellow,
+          borderTop: `${s(3)}px dashed ${yellow}`,
           borderRadius: `0 0 ${s(10)}px ${s(10)}px`,
           fontSize: s(28),
           fontWeight: 800,
