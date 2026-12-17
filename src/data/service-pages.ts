@@ -9,6 +9,10 @@ export type ServicePage = {
   serviceId: string;
   /** Short name for links. */
   name: string;
+  /** Link text on /ypiresies/, where the name alone would repeat the heading above it. */
+  linkText?: string;
+  /** What the page covers, in one line, beside its link on /ypiresies/. */
+  teaser?: string;
   title: string;
   description: string;
   heading: string;
@@ -24,6 +28,7 @@ export const servicePages: ServicePage[] = [
     slug: "episkevi-ypologiston",
     serviceId: "episkeves",
     name: "Επισκευή υπολογιστών και laptop",
+    teaser: "Windows, καθαρισμός από ιούς, μεταφορά αρχείων, αναβάθμιση με SSD ή μνήμη.",
     title: "Επισκευή υπολογιστών και laptop στο Σιδηρόκαστρο",
     description:
       "Format, εγκατάσταση Windows, καθαρισμός από ιούς και αναβάθμιση αργού υπολογιστή ή laptop στο Σιδηρόκαστρο. Μαθαίνετε την τιμή πριν από την επισκευή.",
@@ -74,6 +79,7 @@ export const servicePages: ServicePage[] = [
     slug: "episkevi-kiniton",
     serviceId: "episkeves",
     name: "Επισκευή κινητών",
+    teaser: "Οθόνη, μπαταρία, θύρα φόρτισης και μεταφορά δεδομένων σε νέο κινητό.",
     title: "Επισκευή κινητών στο Σιδηρόκαστρο: οθόνη, μπαταρία",
     description:
       "Αλλαγή οθόνης, μπαταρίας και θύρας φόρτισης σε κινητά, και μεταφορά δεδομένων σε νέο κινητό, στο Σιδηρόκαστρο. Μαθαίνετε την τιμή πριν από την επισκευή.",
@@ -120,6 +126,8 @@ export const servicePages: ServicePage[] = [
     slug: "taxydromeio",
     serviceId: "taxydromeio",
     name: "Ταχυδρομείο Σιδηροκάστρου",
+    linkText: "Τι να έχετε μαζί σας",
+    teaser: "Γράμματα, συστημένα και δέματα, πληρωμή λογαριασμών, συντάξεις και επιταγές.",
     title: "Ταχυδρομείο Σιδηροκάστρου: διεύθυνση και τηλέφωνο",
     description:
       "Το ταχυδρομείο Σιδηροκάστρου είναι μέσα στο SIScomputer, Πλατεία Ελευθερίας 23. Αποστολή και παραλαβή, πληρωμή λογαριασμών, συντάξεις. Τηλέφωνο 23230 22560.",
@@ -154,6 +162,7 @@ export const servicePages: ServicePage[] = [
     serviceId: "kinita",
     figure: "film",
     name: "Μεμβράνες προστασίας οθόνης",
+    linkText: "Μεμβράνες για κινητό, tablet και smartwatch",
     title: "Μεμβράνες προστασίας οθόνης στο Σιδηρόκαστρο",
     description:
       "Μεμβράνες προστασίας για κινητό, tablet και smartwatch στο Σιδηρόκαστρο. Τις κόβουμε στο μοντέλο σας και τις τοποθετούμε εκείνη την ώρα. Και ματ ή αδιάκριτες.",
@@ -201,6 +210,7 @@ export const servicePages: ServicePage[] = [
     slug: "tameiakes-michanes",
     serviceId: "epicheiriseis",
     name: "Ταμειακές μηχανές",
+    linkText: "Ταμειακές μηχανές και σύνδεση με POS",
     title: "Ταμειακές μηχανές Solidus στο Σιδηρόκαστρο",
     description:
       "Ταμειακές μηχανές Solidus στο Σιδηρόκαστρο: πώληση, εγκατάσταση και ρύθμιση, service και σύνδεση με POS. SIScomputer, Πλατεία Ελευθερίας 23.",
@@ -241,6 +251,7 @@ export const servicePages: ServicePage[] = [
     slug: "pliroforiki-epicheiriseon",
     serviceId: "epicheiriseis",
     name: "Πληροφορική επιχειρήσεων",
+    linkText: "Τι αναλαμβάνουμε για επιχειρήσεις",
     title: "Πληροφορική επιχειρήσεων στο Σιδηρόκαστρο",
     description:
       "Τεχνική υποστήριξη για επιχειρήσεις στο Σιδηρόκαστρο: υπολογιστές, εκτυπωτές, δίκτυα και Wi-Fi, ταμειακές και τιμολόγηση. Ερχόμαστε στον χώρο σας.",
@@ -281,3 +292,15 @@ export const servicePages: ServicePage[] = [
 export const servicePagePath = (page: ServicePage) => `/ypiresies/${page.slug}/`;
 
 export const pagesOfService = (serviceId: string) => servicePages.filter((page) => page.serviceId === serviceId);
+
+/** What brings people to the shop, in their own words, and the page or section that answers it. */
+export const customerNeeds = [
+  { text: "Το κινητό έσπασε ή δεν φορτίζει", href: "/ypiresies/episkevi-kiniton/" },
+  { text: "Ο υπολογιστής άργησε ή κόλλησε", href: "/ypiresies/episkevi-ypologiston/" },
+  { text: "Θέλω μεμβράνη για την οθόνη", href: "/ypiresies/memvranes-prostasias/" },
+  { text: "Ψάχνω υπολογιστή ή laptop", href: "#ypologistes" },
+  { text: "Στέλνω ή παραλαμβάνω δέμα", href: "/ypiresies/taxydromeio/" },
+  { text: "Θέλω να πληρώσω λογαριασμό", href: "/ypiresies/taxydromeio/" },
+  { text: "Χρειάζομαι ταμειακή μηχανή", href: "/ypiresies/tameiakes-michanes/" },
+  { text: "Θέλω δίκτυο ή Wi-Fi στον χώρο μου", href: "#diktyosi" },
+] as const;

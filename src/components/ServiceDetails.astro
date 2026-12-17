@@ -1,0 +1,46 @@
+---
+import { formatPrice } from "../sanity/offers";
+import type { ServiceDetails } from "../sanity/services";
+
+/** The price list and the questions the shop has published for a service, if any. */
+interface Props {
+  service: ServiceDetails;
+}
+
+const { prices, faq } = Astro.props.service;
+---
+
+{
+  prices.length > 0 && (
+    <div class="service-prices">
+      <h3>Ενδεικτικές τιμές με ΦΠΑ</h3>
+      <dl>
+        {prices.map((item) => (
+          <div>
+            <dt>
+              {item.label}
+              {item.note && <span>{item.note}</span>}
+            </dt>
+            <dd>
+              {item.startsAt && "από "}
+              {formatPrice(item.price)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+{
+  faq.length > 0 && (
+    <div class="service-faq">
+      <h3>Συχνές ερωτήσεις</h3>
+      {faq.map((item) => (
+        <details>
+          <summary>{item.question}</summary>
+          <p>{item.answer}</p>
+        </details>
+      ))}
+    </div>
+  )
+}
