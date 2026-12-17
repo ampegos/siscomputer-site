@@ -56,11 +56,14 @@ const showExcerpt = shouldShowExcerpt(post.title, post.excerpt);
 const headings = articleHeadings(post.body);
 const showToc = headings.length >= 3;
 const showHelp = !post.kind || !noticeKinds.includes(post.kind);
+// Google cuts long titles; it shows the site's name on its own anyway.
+const pageTitle = post.title.length > 45 ? post.title : `${post.title} | SIScomputer`;
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "BlogPosting",
   headline: post.title,
   datePublished: post.publishedAt,
+  dateModified: post.updatedAt,
   description,
   image: post.imageUrl ?? undefined,
   mainEntityOfPage: articleUrl,
@@ -98,7 +101,7 @@ function shouldShowExcerpt(title: string, excerpt: string): boolean {
 ---
 
 <BaseLayout
-  title={`${post.title} | SIScomputer`}
+  title={pageTitle}
   description={description}
   path={articlePath}
   image={post.imageUrl ?? undefined}

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
+import { pagesOfService, servicePagePath } from "../data/service-pages";
 import { pages, phoneHref, services, site } from "../data/site";
 ---
 
@@ -28,7 +29,18 @@ import { pages, phoneHref, services, site } from "../data/site";
                 {service.highlight && <p class="service-row-note">{service.highlight}</p>}
               </div>
             </div>
-            <p class="service-row-body">{service.body}</p>
+            <div class="service-row-body">
+              <p>{service.body}</p>
+              {pagesOfService(service.id).length > 0 && (
+                <ul class="service-row-links">
+                  {pagesOfService(service.id).map((page) => (
+                    <li>
+                      <a href={servicePagePath(page)}>{page.name}</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </article>
         ))
       }
