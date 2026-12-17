@@ -16,15 +16,16 @@ const posts = await getPostSummaries();
 const offers = await getActiveOffers();
 const services = await getServices();
 // The hero shows the top offer (or, with none running, the newest article). The sections
-// below leave it out, and the latest news leave out the two guides listed under them.
+// below leave it out. The news cards are the three newest of the rest, and the two guides
+// under them are the next newest of their kinds.
 const windowOffer = offers[0];
 const windowPost = windowOffer ? undefined : posts[0];
 const guideKinds = ["ai-stin-praxi", "apo-ton-pagko", "symvoules"];
+const latestPosts = posts.filter((post) => post !== windowPost).slice(0, 3);
 const guides = posts
-  .filter((post) => post.kind && guideKinds.includes(post.kind) && post !== windowPost)
+  .filter((post) => post.kind && guideKinds.includes(post.kind) && post !== windowPost && !latestPosts.includes(post))
   .slice(0, 2);
 const moreOffers = offers.slice(1, 4);
-const latestPosts = posts.filter((post) => post !== windowPost && !guides.includes(post)).slice(0, 3);
 const postOffice = services.find((service) => service.id === "taxydromeio");
 const indexOrder = ["episkeves", "ypologistes", "kinita", "epicheiriseis", "ektyposeis", "diktyosi"];
 const indexedServices = indexOrder
@@ -80,7 +81,7 @@ const indexedServices = indexOrder
 
   {
     postOffice && (
-      <section class="post-office band-pale" aria-labelledby="post-office-heading">
+      <section class="post-office band-green" aria-labelledby="post-office-heading">
         <div class="wrap post-office-inner">
           <span class="post-office-icon">
             <ServiceIcon id={postOffice.id} />
