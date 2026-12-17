@@ -106,7 +106,7 @@ The blog explains AI to people who are not technical. Every Monday the `Weekly t
 | Column (kind) | Written from | When |
 |---|---|---|
 | «Από τον πάγκο» | The oldest unused note in Studio → «Σημειώσεις για άρθρα» | Main article, when there is a note |
-| «AI στην πράξη» | The best AI how-to of the `tips` feeds | Main article, when there is no note |
+| «AI στην πράξη» | The best AI how-to of the `tips` feeds | Main article, when there is no note. Also the second one, when no news scores high enough |
 | «Τι αλλάζει» | The best AI story of the `news` feeds | Second article, only with a high score |
 
 **Notes.** A few lines on what happened or what a customer asked, what you found, and what you advise (required), with an optional photo. Notes have no Publish button: they stay drafts, which the public Sanity API does not show. Do not write customers' names or details. A used note is marked «Έγινε άρθρο».
@@ -123,7 +123,7 @@ How it chooses and writes:
 - The reason is in the draft's read-only field «Γιατί επιλέχθηκε (αυτόματο)», and the top 5 of each type in the workflow's log.
 - The photo: the note's own, or a stock one. DeepSeek suggests searches for what the photo should show, the script gathers candidates from Pixabay (and Pexels), and DeepSeek picks the one that fits and writes its Greek alt text from the photo's tags.
 
-To add a source, add `{ "type": "tips", "name": "...", "url": "<RSS URL>" }` to `feeds`.
+To add a source, add `{ "type": "tips", "name": "...", "url": "<RSS URL>" }` to `feeds`. The type is `tips`, `news` or `extra`; an `extra` feed never gives a subject, only more sources for one.
 
 One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 
