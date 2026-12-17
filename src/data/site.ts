@@ -1,3 +1,5 @@
+import type { SpecialHours } from "../lib/hours";
+
 export const site = {
   name: "SIScomputer",
   alternateName: "SIS COMPUTER",
@@ -206,7 +208,8 @@ export function isCurrent(pathname: string, href: string): boolean {
   return current === target || current.startsWith(`${target}/`);
 }
 
-export function businessJsonLd(): string {
+export function businessJsonLd(specialHours: readonly SpecialHours[] = []): string {
+  const specials = specialHours.filter((item) => item.mode !== "notice");
   const data = {
     "@context": "https://schema.org",
     "@type": ["LocalBusiness", "ComputerStore"],
@@ -234,6 +237,17 @@ export function businessJsonLd(): string {
         opens: row.opens,
         closes: row.closes,
       })),
+    // Closed all day is written as 00:00–00:00.
+    specialOpeningHoursSpecification:
+      specials.length > 0
+        ? specials.map((item) => ({
+            "@type": "OpeningHoursSpecification",
+            validFrom: item.from,
+            validThrough: item.until,
+            opens: item.opens ?? "00:00",
+            closes: item.closes ?? "00:00",
+          }))
+        : undefined,
     hasMap: mapsUrl,
     sameAs: [site.facebook],
   };

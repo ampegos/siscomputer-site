@@ -1441,6 +1441,38 @@ main {
   color: inherit;
 }
 
+.door-sign-special {
+  margin-top: 1.75rem;
+}
+
+.door-sign-special h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.door-sign-special .door-sign-week {
+  margin-top: 0.5rem;
+}
+
+.door-sign-reason {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 450;
+}
+
+/* A message from the shop, above the header of every page. */
+.site-notice {
+  padding-block: 0.6rem;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 620;
+  line-height: 1.4;
+}
+
+.site-notice p + p {
+  margin-top: 0.35rem;
+}
+
 /* Post office band */
 .post-office {
   background: var(--ink);
@@ -1902,6 +1934,56 @@ main {
   display: grid;
   gap: 0.35rem;
   margin-top: 0.6rem;
+}
+
+.service-prices,
+.service-faq {
+  margin-top: 1.5rem;
+}
+
+.service-row-body h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.service-prices dl {
+  margin-top: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.service-prices dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.service-prices dt span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.service-prices dd {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.service-faq details {
+  border-bottom: 1px solid var(--line);
+}
+
+.service-faq summary {
+  padding: 0.6rem 0;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.service-faq details p {
+  padding-bottom: 0.9rem;
+  white-space: pre-line;
 }
 
 .service-row:target {

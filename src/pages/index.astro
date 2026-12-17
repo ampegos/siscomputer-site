@@ -6,13 +6,15 @@ import Team from "../components/Team.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
 import PostList from "../components/PostList.astro";
 import OfferList from "../components/OfferList.astro";
-import { mapsEmbedUrl, mapsUrl, pages, phoneHref, services, site } from "../data/site";
+import { mapsEmbedUrl, mapsUrl, pages, phoneHref, site } from "../data/site";
 import { formatReadingTime } from "../lib/text";
 import { getPostSummaries } from "../sanity/posts";
 import { getActiveOffers } from "../sanity/offers";
+import { getServices } from "../sanity/services";
 
 const posts = await getPostSummaries();
 const offers = await getActiveOffers();
+const services = await getServices();
 // The hero shows the top offer (or, with none running, the newest article) and two guides.
 // The sections below leave out whatever the hero already shows.
 const windowOffer = offers[0];

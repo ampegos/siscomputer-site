@@ -1,5 +1,7 @@
 ---
 import { hours, schedule } from "../data/site";
+import { addDays, athensNow, formatDays } from "../lib/hours";
+import { getSpecialHours } from "../sanity/hours";
 
 interface Props {
   /** One line («Ανοιχτά μέχρι τις 21:00 σήμερα») that links to the full sign. */
@@ -12,11 +14,16 @@ const schedulePayload = schedule.map((row) => ({
   opens: row.opens,
   closes: row.closes,
 }));
+const specials = (await getSpecialHours()).filter((item) => item.mode !== "notice");
+const specialsPayload = specials.length > 0 ? JSON.stringify(specials) : undefined;
+// The list keeps to the next month; the open/closed state knows them all.
+const listUntil = addDays(athensNow(new Date()).date, 31);
+const listed = specials.filter((item) => item.from <= listUntil);
 ---
 
 {
   compact ? (
-    <p class="shop-status" data-door-sign data-schedule={JSON.stringify(schedulePayload)}>
+    <p class="shop-status" data-door-sign data-schedule={JSON.stringify(schedulePayload)} data-specials={specialsPayload}>
       <strong class="shop-status-word" data-sign-word>Ωράριο</strong>
       <span data-sign-detail hidden />
       <a href="#orario">Όλες οι ώρες</a>
@@ -27,6 +34,7 @@ const schedulePayload = schedule.map((row) => ({
       aria-labelledby="door-sign-state"
       data-door-sign
       data-schedule={JSON.stringify(schedulePayload)}
+      data-specials={specialsPayload}
     >
       <p class="door-sign-state" id="door-sign-state">
         <span data-sign-word>Ωράριο</span>
@@ -47,97 +55,62 @@ const schedulePayload = schedule.map((row) => ({
           ))
         }
       </dl>
+      {listed.length > 0 && (
+        <div class="door-sign-special">
+          <h3>Έκτακτο ωράριο</h3>
+          <dl class="door-sign-week">
+            {listed.map((item) => (
+              <div data-special-from={item.from} data-special-until={item.until}>
+                <dt>
+                  {formatDays(item.from, item.until)}
+                  <span class="door-sign-reason">{item.title}</span>
+                </dt>
+                <dd>{item.mode === "closed" ? "Κλειστά" : `${item.opens}–${item.closes}`}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
     </section>
   )
 }
 
 <script>
-  type Row = { days: number[]; opens: string | null; closes: string | null };
-
-  const dayAccusative = [
-    "την Κυριακή",
-    "τη Δευτέρα",
-    "την Τρίτη",
-    "την Τετάρτη",
-    "την Πέμπτη",
-    "την Παρασκευή",
-    "το Σάββατο",
-  ];
-
-  function toMinutes(value: string): number {
-    const [h, m] = value.split(":").map(Number);
-    return h * 60 + m;
-  }
-
-  function athensNow(date: Date) {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/Athens",
-      weekday: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(date);
-    const read = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-    const days: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-    return {
-      day: days[read("weekday")] ?? 0,
-      minutes: Number(read("hour")) * 60 + Number(read("minute")),
-    };
-  }
-
-  function rowFor(rows: Row[], day: number): Row | undefined {
-    return rows.find((row) => row.days.includes(day));
-  }
-
-  function describe(rows: Row[], now: { day: number; minutes: number }) {
-    const today = rowFor(rows, now.day);
-    if (today?.opens && today.closes) {
-      const opens = toMinutes(today.opens);
-      const closes = toMinutes(today.closes);
-      if (now.minutes >= opens && now.minutes < closes) {
-        return { open: true, detail: `μέχρι τις ${today.closes} σήμερα` };
-      }
-      if (now.minutes < opens) {
-        return { open: false, detail: `ανοίγει σήμερα στις ${today.opens}` };
-      }
-    }
-    for (let offset = 1; offset <= 7; offset += 1) {
-      const day = (now.day + offset) % 7;
-      const next = rowFor(rows, day);
-      if (next?.opens) {
-        const when = offset === 1 ? "αύριο" : dayAccusative[day];
-        return { open: false, detail: `ανοίγει ${when} στις ${next.opens}` };
-      }
-    }
-    return { open: false, detail: "" };
-  }
+  import { athensNow, describeHours, specialFor, weekday, type SpecialHours, type WeekRow } from "../lib/hours";
 
   function update(sign: HTMLElement) {
-    const raw = sign.getAttribute("data-schedule");
     const word = sign.querySelector<HTMLElement>("[data-sign-word]");
     const detail = sign.querySelector<HTMLElement>("[data-sign-detail]");
-    if (!raw || !word || !detail) return;
+    if (!sign.dataset.schedule || !word || !detail) return;
 
-    let rows: Row[];
+    let week: WeekRow[];
+    let specials: SpecialHours[];
     try {
-      rows = JSON.parse(raw) as Row[];
+      week = JSON.parse(sign.dataset.schedule) as WeekRow[];
+      specials = JSON.parse(sign.dataset.specials ?? "[]") as SpecialHours[];
     } catch {
       return;
     }
 
     const now = athensNow(new Date());
-    const state = describe(rows, now);
+    const state = describeHours(week, specials, now);
     sign.dataset.state = state.open ? "open" : "closed";
     word.textContent = state.open ? "Ανοιχτά" : "Κλειστά";
     detail.textContent = state.detail;
     detail.hidden = !state.detail;
 
+    // On a special day its own row is today's, not the usual one.
+    const special = specialFor(specials, now.date);
     sign.querySelectorAll<HTMLElement>("[data-row-days]").forEach((row) => {
       const days = JSON.parse(row.dataset.rowDays ?? "[]") as number[];
-      const isToday = days.includes(now.day);
+      const isToday = !special && days.includes(weekday(now.date));
       row.classList.toggle("is-today", isToday);
       const label = row.querySelector<HTMLElement>("[data-today-label]");
       if (label) label.hidden = !isToday;
+    });
+    sign.querySelectorAll<HTMLElement>("[data-special-from]").forEach((row) => {
+      const { specialFrom, specialUntil } = row.dataset;
+      row.classList.toggle("is-today", specialFrom === special?.from && specialUntil === special?.until);
     });
   }
 

@@ -113,6 +113,14 @@ export const offerType = defineType({
       validation: (rule) => rule.min(0).integer(),
     }),
     defineField({
+      name: "soldOut",
+      title: "Εξαντλήθηκε",
+      type: "boolean",
+      description: "Η προσφορά δεν φαίνεται στο site. Αλλάζει από το μενού δίπλα στο Publish.",
+      readOnly: true,
+      hidden: ({ value }) => !value,
+    }),
+    defineField({
       name: "aiRequest",
       title: "Αίτημα AI",
       type: "object",
@@ -155,9 +163,10 @@ export const offerType = defineType({
       price: "price",
       until: "validUntil",
       stock: "stock",
+      soldOut: "soldOut",
       media: "image",
     },
-    prepare({ title, price, until, stock, media }) {
+    prepare({ title, price, until, stock, soldOut, media }) {
       const priceText = typeof price === "number" ? euro.format(price) : undefined;
       const untilText =
         typeof until === "string" ? `έως ${new Date(until).toLocaleDateString("el-GR")}` : undefined;
@@ -165,7 +174,7 @@ export const offerType = defineType({
       return {
         title,
         media,
-        subtitle: [priceText, untilText, stockText].filter(Boolean).join(" · "),
+        subtitle: [soldOut ? "Εξαντλήθηκε" : undefined, priceText, untilText, stockText].filter(Boolean).join(" · "),
       };
     },
   },

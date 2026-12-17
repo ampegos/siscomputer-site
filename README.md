@@ -58,7 +58,7 @@ Unknown URLs use `dist/404.html`, which Cloudflare Pages serves as the 404 page.
 | Path | Page |
 | --- | --- |
 | `/` | Home |
-| `/ypiresies/` | Services |
+| `/ypiresies/` | Services, with prices and questions from Sanity |
 | `/prosfores/` | Current offers, from Sanity at build time |
 | `/nea/` | News and announcements, from Sanity at build time |
 | `/epikoinonia/` | Contact |
@@ -72,7 +72,7 @@ Publishing a post in Studio stores the content in Sanity. The public HTML is reb
 - the workflow is started by hand
 - Sanity posts a `repository_dispatch` event of type `sanity-content-changed`
 - every night after midnight Athens time, so expired offers disappear
-- the scheduled check (`Check Sanity for published changes`, every few minutes) sees a new or changed published post or offer and starts the deploy. It runs apart from the deploy, so it never cancels one.
+- the scheduled check (`Check Sanity for published changes`, every few minutes) sees new or changed published content and starts the deploy. It runs apart from the deploy, so it never cancels one.
 
 To wire the instant Sanity webhook (optional, faster than the schedule), create a GitHub PAT with `repo` scope and a Sanity token that can manage webhooks, then run:
 
@@ -81,13 +81,15 @@ SANITY_AUTH_TOKEN=... GITHUB_PAT=... npm run setup:sanity-webhook
 ```
 
 Webhook target: `https://api.github.com/repos/ampegos/siscomputer-site/dispatches`  
-Filter: `_type in ["post", "offer"]` · Dataset: `production` · Trigger: create, update, delete · Drafts off
+Filter: `_type in ["post", "offer", "specialHours", "service"]` · Dataset: `production` · Trigger: create, update, delete · Drafts off
 
 ## Offers
 
 In `/studio` → «Προσφορές», create a document with the product, photo, offer price, optional original price (shown struck through with the discount percent), «Εμφάνιση από» and optional «Ισχύει έως». Publish it, and the site rebuilds as for a post.
 
 Active offers (started, and not past their end date in Athens time) appear on `/prosfores/` and, up to 3, on the home page. «Σειρά» puts an offer first (smaller number first). An offer is hidden from the first day after «Ισχύει έως»: the deploy workflow also runs every night so this happens without an edit. With no end date it stays until it is unpublished or deleted.
+
+**«Εξαντλήθηκε»** (actions menu next to Publish) takes a published offer off the site without deleting it; the same button, «Ξανά διαθέσιμο», brings it back. **«Ανανέωση»** sets a new last day and clears «Εξαντλήθηκε». Both change only those fields, so other unpublished edits stay unpublished. «Τεμάχια» at 0 does not hide an offer; it only lists it under «Θέλουν προσοχή».
 
 ### AI description
 
@@ -98,6 +100,18 @@ In an offer, write the model in «Προϊόν ή υπηρεσία» (for exampl
 How it works: the button stores a one-time code in the draft, then calls the Cloudflare Pages Function `functions/api/offer-description.ts`, which checks the code in Sanity, asks DeepSeek and returns the text. The DeepSeek key never reaches the browser. The deploy workflow copies `DEEPSEEK_API_KEY` and `SANITY_WRITE_TOKEN` (as `SANITY_TOKEN`) from the GitHub secrets into the Pages project. If that step warns, add them by hand in Cloudflare → Pages → siscomputer-site → Settings → Variables and Secrets.
 
 The button only works on the deployed site (`https://siscomputer.gr/studio`), or locally with `npx wrangler pages dev dist` and a `.dev.vars` file holding the two keys; `npm run studio` and `npm run dev` have no `/api`.
+
+## Holidays and announcements
+
+`/studio` → «Αργίες και έκτακτο ωράριο»: closed days, short days, or only an announcement, for one day or a range. After Publish the door sign, the hours list and the search-engine data follow it, and the site returns to the usual hours (`schedule` in `src/data/site.ts`) by itself. The optional message shows above the header of every page, from 7 days before unless another day is set. When two entries cover the same day, the one that starts later wins. Google Maps hours are changed separately, in the Google Business Profile.
+
+## Services
+
+`/studio` → «Υπηρεσίες και τιμές» has one fixed document per service of `src/data/site.ts`: texts, indicative prices and questions. Until a document is published, the site shows the text of `site.ts`. To add or remove a service, edit `site.ts` and `ServiceIcon.astro`.
+
+## «Θέλουν προσοχή»
+
+Ready lists in the Studio: article drafts to check, offers that end within 7 days, have ended, miss a photo or description, or are sold out.
 
 ## Weekly blog drafts
 
