@@ -27,10 +27,10 @@ export type Offer = {
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * Offers that have started and have not ended. validUntil is a plain date and
+ * Offers that have started, have not ended and are not marked sold out. validUntil is a plain date and
  * counts as the last day of the offer, in Athens time.
  */
-const activeOffersQuery = `*[_type == "offer" && defined(price) && validFrom <= now() && (!defined(validUntil) || validUntil >= $today)]
+const activeOffersQuery = `*[_type == "offer" && defined(price) && soldOut != true && validFrom <= now() && (!defined(validUntil) || validUntil >= $today)]
   | order(coalesce(order, 9999) asc, validFrom desc) {
   _id,
   title,

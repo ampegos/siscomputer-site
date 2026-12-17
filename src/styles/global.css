@@ -1936,6 +1936,56 @@ main {
   margin-top: 0.6rem;
 }
 
+.service-prices,
+.service-faq {
+  margin-top: 1.5rem;
+}
+
+.service-row-body h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.service-prices dl {
+  margin-top: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.service-prices dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.service-prices dt span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.service-prices dd {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.service-faq details {
+  border-bottom: 1px solid var(--line);
+}
+
+.service-faq summary {
+  padding: 0.6rem 0;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.service-faq details p {
+  padding-bottom: 0.9rem;
+  white-space: pre-line;
+}
+
 .service-row:target {
   background: linear-gradient(to right, rgba(141, 193, 56, 0.18), transparent 70%);
 }
