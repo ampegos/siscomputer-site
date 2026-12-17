@@ -1803,6 +1803,88 @@ main {
   max-width: 24ch;
 }
 
+.service-hero-figure {
+  display: grid;
+  gap: 2rem 3rem;
+  align-items: center;
+}
+
+.film-sheet {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+}
+
+.film-sheet-base {
+  fill: var(--raised);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.film-sheet-phone {
+  fill: var(--brand);
+}
+
+.film-sheet-cuts {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+@media (min-width: 900px) {
+  .service-hero-figure {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .film-sheet {
+    max-width: none;
+  }
+}
+
+/* One pass of the blade: outline after outline, then the phone's film. */
+@media (prefers-reduced-motion: no-preference) {
+  .film-sheet-cuts > * {
+    stroke-dasharray: 1;
+    animation: film-cut 0.7s ease-in-out backwards;
+  }
+
+  .film-sheet-cuts > :nth-child(2) {
+    animation-delay: 0.6s;
+    animation-duration: 0.25s;
+  }
+
+  .film-sheet-cuts > :nth-child(3) {
+    animation-delay: 0.8s;
+  }
+
+  .film-sheet-cuts > :nth-child(4) {
+    animation-delay: 1.4s;
+    animation-duration: 0.4s;
+  }
+
+  .film-sheet-cuts > :nth-child(5) {
+    animation-delay: 1.75s;
+    animation-duration: 0.4s;
+  }
+
+  .film-sheet-phone {
+    animation: film-fill 0.5s ease-out 2.1s backwards;
+  }
+}
+
+@keyframes film-cut {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes film-fill {
+  from {
+    opacity: 0;
+  }
+}
+
 .service-page-help {
   margin-top: 2.25rem;
 }

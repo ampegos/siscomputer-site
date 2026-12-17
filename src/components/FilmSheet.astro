@@ -1,0 +1,24 @@
+---
+/**
+ * A sheet of protective film with a phone, a tablet and a watch cut out of it.
+ * The outlines are drawn once, as the cutter would, then the phone's film fills in.
+ */
+---
+
+<svg class="film-sheet" viewBox="0 0 480 340" aria-hidden="true" focusable="false">
+  <rect class="film-sheet-base" x="1" y="1" width="478" height="338" rx="10"></rect>
+
+  <path
+    class="film-sheet-phone"
+    fill-rule="evenodd"
+    d="M58 34h92a22 22 0 0 1 22 22v228a22 22 0 0 1-22 22H58a22 22 0 0 1-22-22V56a22 22 0 0 1 22-22Zm46 14a7 7 0 1 0 0 14a7 7 0 1 0 0-14Z"
+  ></path>
+
+  <g class="film-sheet-cuts">
+    <rect pathLength="1" x="36" y="34" width="136" height="272" rx="22"></rect>
+    <circle pathLength="1" cx="104" cy="55" r="7"></circle>
+    <rect pathLength="1" x="204" y="34" width="240" height="168" rx="14"></rect>
+    <rect pathLength="1" x="204" y="230" width="66" height="76" rx="18"></rect>
+    <circle pathLength="1" cx="334" cy="268" r="38"></circle>
+  </g>
+</svg>
