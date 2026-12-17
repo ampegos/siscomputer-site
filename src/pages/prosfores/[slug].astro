@@ -84,14 +84,18 @@ const jsonLd = JSON.stringify({
   imageAlt={`${offer.title}: ${formatPrice(offer.price)} στο SIScomputer`}
   extraJsonLd={jsonLd}
 >
-  <article class="page-hero post-article" data-offer-slug={offer.slug} data-offer-view>
-    <div class="wrap post-layout">
-      <header>
-        <p class="post-kicker"><a href="/prosfores/">Προσφορές</a></p>
-        <h1>{offer.title}</h1>
-        {offer.description && <p class="lede">{offer.description}</p>}
-      </header>
+  <article class="post-article" data-offer-slug={offer.slug} data-offer-view>
+    <header class="page-hero">
+      <div class="wrap">
+        <div class="post-head">
+          <p class="post-kicker"><a href="/prosfores/">Προσφορές</a></p>
+          <h1>{offer.title}</h1>
+          {offer.description && <p class="lede">{offer.description}</p>}
+        </div>
+      </div>
+    </header>
 
+    <div class="wrap post-layout">
       <figure class="post-hero-figure">
         <PostCover src={offer.imageUrl} alt={offer.imageAlt ?? ""} variant="hero" />
       </figure>
