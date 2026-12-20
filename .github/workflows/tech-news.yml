@@ -1,32 +1,41 @@
-name: Weekly tech news drafts
+name: Daily blog draft
 
-# Every Monday, writes 1-2 articles with DeepSeek, from a note of the shop or from
-# the feeds in scripts/tech-news/feeds.json, and saves them in Sanity as drafts.
+# Every day, writes one article with DeepSeek, from a note of the shop or from the
+# feeds in scripts/tech-news/feeds.json, each day in another column, and saves it
+# in Sanity as a draft.
 # Drafts are not published, so this never starts a deploy: publishing a draft in
 # Studio does, through check-sanity.yml.
 
 on:
   schedule:
-    # 06:00 UTC = 08:00 (winter) / 09:00 (summer) in Greece.
-    - cron: "0 6 * * 1"
+    # 04:30 UTC = 06:30 (winter) / 07:30 (summer) in Greece. It should end before
+    # 06:00 UTC, when DeepSeek charges double until 10:00 on weekdays.
+    - cron: "30 4 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Only print the articles, do not save them"
+        description: "Only print the article, do not save it"
         type: boolean
         default: false
       ignore_limit:
-        description: "Write even if this week's articles are already written"
+        description: "Write even if today's article is already written"
         type: boolean
         default: false
+      kind:
+        description: "Column (auto: the one that has waited the longest)"
+        type: choice
+        options: [auto, tips, advice, news, tech]
+        default: auto
 
+# Dry runs save nothing, so they may run side by side.
 concurrency:
-  group: tech-news
+  group: tech-news${{ inputs.dry_run && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: false
 
 jobs:
   drafts:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -42,11 +51,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Write drafts
+      - name: Write the draft
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
-        run: npm run tech-news -- ${{ inputs.dry_run && '--dry-run' || '' }} ${{ inputs.ignore_limit && '--ignore-limit' || '' }}
+        run: npm run tech-news -- ${{ inputs.dry_run && '--dry-run' || '' }} ${{ inputs.ignore_limit && '--ignore-limit' || '' }} ${{ inputs.kind && inputs.kind != 'auto' && format('--kind={0}', inputs.kind) || '' }}

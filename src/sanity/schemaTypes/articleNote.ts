@@ -1,8 +1,8 @@
 import { defineField, defineType } from "sanity";
 
 /**
- * A few lines from the shop, which scripts/tech-news/generate.ts turns into the
- * week's main article. Notes stay drafts for ever (sanity.config.ts removes the
+ * A few lines from the shop, which scripts/tech-news/generate.ts turns into an
+ * article, one note at a time. Notes stay drafts for ever (sanity.config.ts removes the
  * Publish button): the dataset is public, and only drafts are kept out of it.
  */
 export const articleNoteType = defineType({
@@ -10,7 +10,7 @@ export const articleNoteType = defineType({
   title: "Σημείωση για άρθρο",
   type: "document",
   description:
-    "Λίγες γραμμές αρκούν. Κάθε Δευτέρα η παλιότερη σημείωση γίνεται πρόχειρο άρθρο. Μη γράφετε ονόματα ή στοιχεία πελατών.",
+    "Λίγες γραμμές αρκούν. Με τη σειρά τους, οι σημειώσεις γίνονται πρόχειρα άρθρα, το πολύ μία κάθε δεύτερη μέρα. Μη γράφετε ονόματα ή στοιχεία πελατών.",
   fields: [
     defineField({
       name: "happened",
