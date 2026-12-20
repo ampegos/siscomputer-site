@@ -24,7 +24,7 @@ jobs:
       - name: Fingerprint published Sanity content
         id: sanity
         run: |
-          query="$(node -e "process.stdout.write(encodeURIComponent('*[_type in [\"post\",\"offer\",\"specialHours\",\"service\"]]{_id,_updatedAt}|order(_updatedAt desc)'))")"
+          query="$(node -e "process.stdout.write(encodeURIComponent('*[_type in [\"post\",\"offer\",\"specialHours\",\"service\",\"shopSettings\"]]{_id,_updatedAt}|order(_updatedAt desc)'))")"
           curl -fsS "https://zrrlaow7.api.sanity.io/v2026-03-01/data/query/production?query=${query}" -o sanity-posts.json
           fingerprint="$(node -e "const crypto=require('crypto'); const p=require('./sanity-posts.json'); const body=JSON.stringify(p.result||[]); process.stdout.write(crypto.createHash('sha256').update(body).digest('hex'))")"
           echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"

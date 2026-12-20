@@ -1,4 +1,5 @@
 import type { SpecialHours } from "../lib/hours";
+import type { Shop } from "../lib/shop";
 
 export const site = {
   name: "SIScomputer",
@@ -6,9 +7,6 @@ export const site = {
   legalName: "Begos Alexandros A.",
   url: "https://siscomputer.gr",
   locale: "el_GR",
-  email: "info@siscomputer.gr",
-  phoneDisplay: "23230 22560",
-  phoneTel: "+302323022560",
   facebook: "https://www.facebook.com/siscomputergr/",
   street: "Πλατεία Ελευθερίας 23",
   locality: "Σιδηρόκαστρο",
@@ -16,42 +14,29 @@ export const site = {
   country: "GR",
 } as const;
 
-export const phoneHref = `tel:${site.phoneTel}`;
-export const emailHref = `mailto:${site.email}`;
-
 export const mapsQuery = `${site.street}, ${site.locality} ${site.postalCode}`;
 
 export const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
 
 export const mapsEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapsQuery)}&z=17&output=embed`;
 
-/** day: JS getDay() — 0 Κυριακή … 6 Σάββατο */
-export const schedule = [
-  {
-    label: "Δευτέρα, Τρίτη, Παρασκευή",
-    days: [1, 2, 5],
-    opens: "09:00",
-    closes: "21:00",
-  },
-  {
-    label: "Τετάρτη, Πέμπτη, Σάββατο",
-    days: [3, 4, 6],
-    opens: "09:00",
-    closes: "15:00",
-  },
-  {
-    label: "Κυριακή",
-    days: [0],
-    opens: null,
-    closes: null,
-  },
-] as const;
-
-export const hours = schedule.map((row) => ({
-  days: row.label,
-  time: row.opens && row.closes ? `${row.opens}–${row.closes}` : "Κλειστά",
-  closed: row.opens === null,
-}));
+/**
+ * Used until «Στοιχεία καταστήματος» is published in the Studio, and its first
+ * text there. Pages read getShop() of src/sanity/shop.ts, never this.
+ */
+export const shopDefaults = {
+  phone: "23230 22560",
+  email: "info@siscomputer.gr",
+  /** days: JS getDay(), 0 Κυριακή … 6 Σάββατο. A day that is missing is closed. */
+  schedule: [
+    { days: [1, 2, 5], opens: "09:00", closes: "21:00" },
+    { days: [3, 4, 6], opens: "09:00", closes: "15:00" },
+  ],
+  team: [
+    { name: "Γιώργος Μαυρουδής", role: "Εξυπηρέτηση πελατών στο κατάστημα", phone: "694 793 9711" },
+    { name: "Μπέγος Αλέξανδρος", role: "Υπεύθυνος καταστήματος", phone: "693 944 1381" },
+  ],
+};
 
 export const schemaDayNames = [
   "Sunday",
@@ -71,35 +56,6 @@ export type Service = {
   /** Short badge for featured services (e.g. post office inside the shop). */
   highlight?: string;
 };
-
-export type TeamMember = {
-  id: string;
-  name: string;
-  initials: string;
-  blurb: string;
-  phoneDisplay: string;
-  phoneTel: string;
-  photo?: string;
-};
-
-export const team: TeamMember[] = [
-  {
-    id: "giorgos-mavroudis",
-    name: "Γιώργος Μαυρουδής",
-    initials: "ΓΜ",
-    blurb: "Εξυπηρέτηση πελατών στο κατάστημα",
-    phoneDisplay: "694 793 9711",
-    phoneTel: "+306947939711",
-  },
-  {
-    id: "begos-alexandros",
-    name: "Μπέγος Αλέξανδρος",
-    initials: "ΜΑ",
-    blurb: "Υπεύθυνος καταστήματος",
-    phoneDisplay: "693 944 1381",
-    phoneTel: "+306939441381",
-  },
-];
 
 export const services: Service[] = [
   {
@@ -161,8 +117,6 @@ export const pages = {
   },
   contact: {
     title: "Επικοινωνία | SIScomputer",
-    description:
-      "SIScomputer, Πλατεία Ελευθερίας 23, Σιδηρόκαστρο 623 00. Τηλέφωνο 23230 22560, info@siscomputer.gr. Δευτέρα, Τρίτη, Παρασκευή 09:00–21:00.",
   },
   offers: {
     title: "Προσφορές | SIScomputer",
@@ -208,7 +162,7 @@ export function isCurrent(pathname: string, href: string): boolean {
   return current === target || current.startsWith(`${target}/`);
 }
 
-export function businessJsonLd(specialHours: readonly SpecialHours[] = []): string {
+export function businessJsonLd(shop: Shop, specialHours: readonly SpecialHours[] = []): string {
   const specials = specialHours.filter((item) => item.mode !== "notice");
   const data = {
     "@context": "https://schema.org",
@@ -217,8 +171,8 @@ export function businessJsonLd(specialHours: readonly SpecialHours[] = []): stri
     name: site.name,
     alternateName: [site.alternateName, site.legalName],
     url: site.url,
-    telephone: site.phoneTel,
-    email: site.email,
+    telephone: shop.phoneTel,
+    email: shop.email,
     image: `${site.url}/logo.png`,
     logo: `${site.url}/logo.png`,
     description: pages.home.description,
@@ -229,7 +183,7 @@ export function businessJsonLd(specialHours: readonly SpecialHours[] = []): stri
       postalCode: site.postalCode,
       addressCountry: site.country,
     },
-    openingHoursSpecification: schedule
+    openingHoursSpecification: shop.schedule
       .filter((row) => row.opens && row.closes)
       .map((row) => ({
         "@type": "OpeningHoursSpecification",

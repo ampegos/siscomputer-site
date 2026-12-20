@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   const listId = Number(env.BREVO_LIST_ID);
   const templateId = Number(env.BREVO_DOI_TEMPLATE_ID);
   if (!env.BREVO_API_KEY || !listId || !templateId) {
-    return json({ error: "Η εγγραφή δεν είναι διαθέσιμη αυτή τη στιγμή. Καλέστε μας στο 23230 22560." }, 503);
+    return json({ error: "Η εγγραφή δεν είναι διαθέσιμη αυτή τη στιγμή. Καλέστε μας." }, 503);
   }
 
   const origin = request.headers.get("Origin");

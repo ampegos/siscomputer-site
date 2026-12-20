@@ -2,10 +2,12 @@
 import OfferSignup from "../../components/OfferSignup.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import OfferList from "../../components/OfferList.astro";
-import { pages, phoneHref, site } from "../../data/site";
+import { pages, site } from "../../data/site";
 import { getActiveOffers } from "../../sanity/offers";
+import { getShop } from "../../sanity/shop";
 
 const offers = await getActiveOffers();
+const shop = await getShop();
 ---
 
 <BaseLayout title={pages.offers.title} description={pages.offers.description} path="/prosfores/">
@@ -43,7 +45,7 @@ const offers = await getActiveOffers();
         <div class="page-cta">
           <p>Για διαθεσιμότητα και κράτηση, καλέστε ή περάστε από το κατάστημα.</p>
           <div class="actions">
-            <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+            <a class="btn btn-primary" data-call-cta href={shop.phoneHref}>Καλέστε {shop.phoneDisplay}</a>
             <a class="btn btn-ghost" href="/epikoinonia/">Ώρες και διεύθυνση</a>
           </div>
         </div>

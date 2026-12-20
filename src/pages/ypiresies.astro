@@ -5,14 +5,16 @@ import PhoneParts from "../components/PhoneParts.astro";
 import ServiceDetails from "../components/ServiceDetails.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
 import { customerNeeds, pagesOfService, servicePagePath } from "../data/service-pages";
-import { pages, phoneHref, site } from "../data/site";
+import { pages } from "../data/site";
 import { getServices } from "../sanity/services";
+import { getShop } from "../sanity/shop";
 
 const services = await getServices();
 // Repairs lead and the post office closes the page; the rest keep their order between them.
 const repairs = services.find((service) => service.id === "episkeves");
 const postOffice = services.find((service) => service.id === "taxydromeio");
 const others = services.filter((service) => service !== repairs && service !== postOffice);
+const shop = await getShop();
 ---
 
 <BaseLayout title={pages.services.title} description={pages.services.description} path="/ypiresies/">
@@ -55,7 +57,7 @@ const others = services.filter((service) => service !== repairs && service !== p
             </ul>
             <p class="repairs-promise">Σας λέμε την τιμή πριν από την επισκευή.</p>
             <div class="actions">
-              <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+              <a class="btn btn-primary" data-call-cta href={shop.phoneHref}>Καλέστε {shop.phoneDisplay}</a>
             </div>
             <ServiceDetails service={repairs} />
           </div>
@@ -92,7 +94,7 @@ const others = services.filter((service) => service !== repairs && service !== p
                   ))}
                   {links.length === 0 && (
                     <li class="service-item-ask">
-                      <a href={phoneHref}>Ρωτήστε μας στο {site.phoneDisplay}</a>
+                      <a href={shop.phoneHref}>Ρωτήστε μας στο {shop.phoneDisplay}</a>
                     </li>
                   )}
                 </ul>
@@ -132,7 +134,7 @@ const others = services.filter((service) => service !== repairs && service !== p
   <div class="wrap page-cta">
     <p>Οι τιμές και η διαθεσιμότητα δίνονται στο κατάστημα και τηλεφωνικά.</p>
     <div class="actions">
-      <a class="btn btn-primary" href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+      <a class="btn btn-primary" href={shop.phoneHref}>Καλέστε {shop.phoneDisplay}</a>
       <a class="btn btn-ghost" href="/epikoinonia/">Επικοινωνία</a>
     </div>
     <DoorSign compact hoursHref="/#orario" />

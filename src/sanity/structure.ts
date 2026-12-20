@@ -121,4 +121,5 @@ export const structure: StructureResolver = (S) =>
       S.documentTypeListItem("offer").title("Προσφορές"),
       S.documentTypeListItem("specialHours").title("Αργίες και έκτακτο ωράριο"),
       S.listItem().id("services").title("Υπηρεσίες και τιμές").child(serviceList(S)),
+      S.listItem().singleton("shopSettings"),
     ]);

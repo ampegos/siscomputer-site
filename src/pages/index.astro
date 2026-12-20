@@ -6,11 +6,12 @@ import Team from "../components/Team.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
 import PostList from "../components/PostList.astro";
 import OfferList from "../components/OfferList.astro";
-import { mapsEmbedUrl, mapsUrl, pages, phoneHref, site } from "../data/site";
+import { mapsEmbedUrl, mapsUrl, pages, site } from "../data/site";
 import { formatReadingTime } from "../lib/text";
 import { getPostSummaries } from "../sanity/posts";
 import { getActiveOffers } from "../sanity/offers";
 import { getServices } from "../sanity/services";
+import { getShop } from "../sanity/shop";
 
 const posts = await getPostSummaries();
 const offers = await getActiveOffers();
@@ -31,6 +32,7 @@ const indexOrder = ["episkeves", "ypologistes", "kinita", "epicheiriseis", "ekty
 const indexedServices = indexOrder
   .map((id) => services.find((service) => service.id === id))
   .filter((service): service is (typeof services)[number] => Boolean(service));
+const shop = await getShop();
 ---
 
 <BaseLayout title={pages.home.title} description={pages.home.description} path="/">
@@ -43,7 +45,7 @@ const indexedServices = indexOrder
           Ελευθερίας, είναι και το ταχυδρομείο.
         </p>
         <div class="actions home-actions">
-          <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+          <a class="btn btn-primary" data-call-cta href={shop.phoneHref}>Καλέστε {shop.phoneDisplay}</a>
           <a class="btn btn-ghost" href={mapsUrl} rel="noopener noreferrer" target="_blank">
             <span>Οδηγίες<span class="home-map-where"> στον χάρτη</span></span>
             <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
