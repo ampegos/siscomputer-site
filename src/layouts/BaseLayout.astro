@@ -18,6 +18,8 @@ interface Props {
   imageWidth?: number;
   imageHeight?: number;
   extraJsonLd?: string;
+  /** Set on blog articles only. */
+  article?: { publishedAt: string; updatedAt: string };
   prevPath?: string;
   nextPath?: string;
 }
@@ -32,6 +34,7 @@ const {
   imageWidth,
   imageHeight,
   extraJsonLd,
+  article,
   prevPath,
   nextPath,
 } = Astro.props;
@@ -65,7 +68,9 @@ const jsonLd = businessJsonLd(shop, specialHours);
     <link rel="apple-touch-icon" href="/icon-sis-180.png" sizes="180x180" />
     <link rel="alternate" type="application/rss+xml" title="Νέα SIScomputer" href="/nea/rss.xml" />
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap-index.xml" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={article ? "article" : "website"} />
+    {article && <meta property="article:published_time" content={article.publishedAt} />}
+    {article && <meta property="article:modified_time" content={article.updatedAt} />}
     <meta property="og:locale" content={site.locale} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />

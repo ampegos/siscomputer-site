@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PostList from "./PostList.astro";
 import { pages } from "../data/site";
-import { kindLabel, type PostKind } from "../sanity/kinds";
+import { kindDescriptions, kindLabel, type PostKind } from "../sanity/kinds";
 import { newsKindPath, newsPagePath } from "../sanity/pagination";
 import type { KindCount, PostSummary } from "../sanity/posts";
 
@@ -34,6 +34,11 @@ const title = activeKind
   : page <= 1
     ? pages.news.title
     : `Νέα και ανακοινώσεις, σελίδα ${page} | SIScomputer`;
+const description = activeKind
+  ? kindDescriptions[activeKind]
+  : page <= 1
+    ? pages.news.description
+    : `Σελίδα ${page} από ${pageCount}. ${pages.news.description}`;
 const newerPath = !activeKind && page > 1 ? newsPagePath(page - 1) : undefined;
 const olderPath = !activeKind && page < pageCount ? newsPagePath(page + 1) : undefined;
 const showFilters = kinds.length > 1;
@@ -43,7 +48,7 @@ const showSearch = totalCount > 1;
 
 <BaseLayout
   title={title}
-  description={pages.news.description}
+  description={description}
   path={path}
   prevPath={newerPath}
   nextPath={olderPath}

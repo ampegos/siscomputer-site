@@ -14,6 +14,12 @@ export const site = {
   country: "GR",
 } as const;
 
+/** Where the shop's customers are: the town and the villages of its municipality. */
+export const areaServed = [
+  { "@type": "City", name: site.locality },
+  { "@type": "AdministrativeArea", name: "Δήμος Σιντικής" },
+];
+
 export const mapsQuery = `${site.street}, ${site.locality} ${site.postalCode}`;
 
 export const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
@@ -111,22 +117,22 @@ export const pages = {
       "SIScomputer στο Σιδηρόκαστρο: υπολογιστές, laptop, κινητά, αξεσουάρ, επισκευές, πληροφορική επιχειρήσεων, εκτυπώσεις, δικτύωση και ταχυδρομείο. Πλατεία Ελευθερίας 23.",
   },
   services: {
-    title: "Υπηρεσίες | SIScomputer",
+    title: "Επισκευές, υπολογιστές, εκτυπώσεις στο Σιδηρόκαστρο | SIScomputer",
     description:
       "Υπηρεσίες SIScomputer στο Σιδηρόκαστρο: υπολογιστές, laptop, κινητά, αξεσουάρ, επισκευές, πληροφορική, εκτυπώσεις, δικτύωση και ταχυδρομείο.",
   },
   contact: {
-    title: "Επικοινωνία | SIScomputer",
+    title: "Επικοινωνία, ώρες και χάρτης | SIScomputer Σιδηρόκαστρο",
   },
   offers: {
-    title: "Προσφορές | SIScomputer",
+    title: "Προσφορές σε υπολογιστές και κινητά | SIScomputer Σιδηρόκαστρο",
     description:
       "Τρέχουσες προσφορές του SIScomputer στο Σιδηρόκαστρο: υπολογιστές, laptop, κινητά, αξεσουάρ και υπηρεσίες.",
   },
   news: {
-    title: "Νέα και ανακοινώσεις | SIScomputer",
+    title: "Νέα και συμβουλές για υπολογιστές και κινητά | SIScomputer",
     description: 
-      "Το AI με απλά λόγια, για όσους δεν είναι τεχνικοί, και τα νέα του SIScomputer στο Σιδηρόκαστρο.",
+      "Συμβουλές για υπολογιστές, κινητά και ασφάλεια, το AI με απλά λόγια και τα νέα του SIScomputer στο Σιδηρόκαστρο.",
   },
   notFound: {
     title: "Η σελίδα δεν βρέθηκε | SIScomputer",
@@ -160,6 +166,19 @@ export function isCurrent(pathname: string, href: string): boolean {
   const target = trim(href);
   if (target === "/") return current === "/";
   return current === target || current.startsWith(`${target}/`);
+}
+
+/** The path from the home page to this one, for search results. */
+export function breadcrumbJsonLd(trail: { name: string; path: string }[]) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: [{ name: "Αρχική", path: "/" }, ...trail].map((step, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: step.name,
+      item: canonicalUrl(step.path),
+    })),
+  };
 }
 
 export function businessJsonLd(shop: Shop, specialHours: readonly SpecialHours[] = []): string {
@@ -203,6 +222,7 @@ export function businessJsonLd(shop: Shop, specialHours: readonly SpecialHours[]
           }))
         : undefined,
     hasMap: mapsUrl,
+    areaServed,
     sameAs: [site.facebook],
   };
 
