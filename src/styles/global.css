@@ -956,7 +956,9 @@ main {
   margin-top: 1.1rem;
 }
 
-.post-offer {
+/* As wide as on the offers page: in the text column the price tag covers the copy. */
+.post-layout > .post-offer {
+  max-width: none;
   margin-top: 0.75rem;
 }
 
