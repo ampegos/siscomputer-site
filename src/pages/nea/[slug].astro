@@ -9,13 +9,13 @@ import { findServicePage, servicePagePath } from "../../data/service-pages";
 import { canonicalUrl, phoneHref, site } from "../../data/site";
 import { articleHeadings, formatReadingTime, normalizeComparable } from "../../lib/text";
 import { getActiveOffers } from "../../sanity/offers";
+import { noticeKinds } from "../../sanity/kinds";
 import { newsKindPath } from "../../sanity/pagination";
 import {
   formatPostDate,
   getPost,
   getPostSummaries,
   kindLabel,
-  type PostKind,
   type PostSummary,
 } from "../../sanity/posts";
 
@@ -48,9 +48,6 @@ if (!slug) throw new Error("Missing post slug.");
 const post = await getPost(slug);
 if (!post) throw new Error(`Sanity post not found: ${slug}`);
 
-/** Kinds that are shop notices rather than how-to or tech articles: no help card. */
-const noticeKinds: PostKind[] = ["neo", "anakoinosi", "prosfora", "taxydromeio"];
-
 const label = kindLabel(post.kind);
 const description = post.excerpt || pagesDescription(post.title);
 const articlePath = `/nea/${post.slug}/`;
@@ -59,6 +56,7 @@ const showExcerpt = shouldShowExcerpt(post.title, post.excerpt);
 const headings = articleHeadings(post.body);
 const showToc = headings.length >= 3;
 const servicePage = findServicePage(post.relatedService);
+// Shop notices have no help card, unless the editor chose a service.
 const showHelp = Boolean(servicePage) || !post.kind || !noticeKinds.includes(post.kind);
 // Only while it runs: an ended or sold-out offer is not in the list.
 const offer = post.relatedOffer && (await getActiveOffers()).find((item) => item.id === post.relatedOffer);

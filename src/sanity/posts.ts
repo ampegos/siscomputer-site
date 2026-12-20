@@ -1,6 +1,7 @@
 import type { PortableTextBlock } from "@portabletext/types";
 import { sanityClient } from "sanity:client";
 import { findServicePage } from "../data/service-pages";
+import { athensEndOfDay, athensNow } from "../lib/hours";
 import { readingMinutes } from "../lib/text";
 import { isPostKind, postKinds, type PostKind } from "./kinds";
 import { urlForImage } from "./lib/url-for-image";
@@ -35,7 +36,8 @@ export type Post = PostSummary & {
   body: PortableTextBlock[];
 };
 
-const summaryQuery = `*[_type == "post" && defined(slug.current) && defined(publishedAt)] | order(publishedAt desc) {
+/** A post dated ahead waits for its day: the nightly build brings it out. */
+const summaryQuery = `*[_type == "post" && defined(slug.current) && defined(publishedAt) && dateTime(publishedAt) < dateTime($endOfToday)] | order(publishedAt desc) {
   title,
   "slug": slug.current,
   publishedAt,
@@ -107,7 +109,9 @@ function parseSummary(value: unknown, imageWidth: number): PostSummary | null {
 }
 
 export async function getPostSummaries(): Promise<PostSummary[]> {
-  const raw = await sanityClient.fetch<unknown>(summaryQuery);
+  const raw = await sanityClient.fetch<unknown>(summaryQuery, {
+    endOfToday: athensEndOfDay(athensNow(new Date()).date),
+  });
   if (!Array.isArray(raw)) throw new Error("Sanity posts query did not return a list.");
 
   const posts: PostSummary[] = [];

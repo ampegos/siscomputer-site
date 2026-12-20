@@ -2,6 +2,7 @@ import { defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
 import { services } from "./src/data/site";
 import { aiDescriptionAction } from "./src/sanity/actions/aiDescription";
+import { describeAction } from "./src/sanity/actions/describe";
 import { promoKitAction } from "./src/sanity/actions/promoKit";
 import { renewOfferAction } from "./src/sanity/actions/renewOffer";
 import { soldOutAction } from "./src/sanity/actions/soldOut";
@@ -43,8 +44,9 @@ export default defineConfig({
       previous.filter((item) => !["service", "service-current", "offerStats"].includes(item.templateId)),
     actions: (previous, context) => {
       if (context.schemaType === "offer") {
-        return [...previous, aiDescriptionAction, promoKitAction, soldOutAction, renewOfferAction];
+        return [...previous, aiDescriptionAction, describeAction, promoKitAction, soldOutAction, renewOfferAction];
       }
+      if (context.schemaType === "post") return [...previous, describeAction];
       if (context.schemaType === "service") {
         return previous.filter((item) => item.action !== "delete" && item.action !== "duplicate");
       }

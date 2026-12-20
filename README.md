@@ -87,6 +87,14 @@ Filter: `_type in ["post", "offer", "specialHours", "service"]` · Dataset: `pro
 
 Two optional fields at the end of an article lead readers to the shop. **«Σχετική υπηρεσία»** (one of the pages of `src/data/service-pages.ts`) changes the help card under the article to that service, and lists the article on the service's page. **«Σχετική προσφορά»** shows the offer under the article only while it runs.
 
+### «Συμπλήρωσε με AI»
+
+In an article, the actions menu next to Publish has **«Συμπλήρωσε με AI»**. It fills only what is empty in the draft: the short description, the description of the photo (DeepSeek looks at the photo) and «Σχετική υπηρεσία». Offers have **«Περιγραφή φωτογραφίας με AI»**. Check the text, then Publish. Like the AI description below, they work only on the deployed site (`functions/api/describe.ts`).
+
+### Scheduling
+
+An article dated ahead stays off the site until the nightly rebuild of that day, shortly after midnight in Athens. Only the day counts, not the time.
+
 ## Offers
 
 In `/studio` → «Προσφορές», create a document with the product, photo, offer price, optional original price (shown struck through with the discount percent), «Εμφάνιση από» and optional «Ισχύει έως». Publish it, and the site rebuilds as for a post.
@@ -115,7 +123,7 @@ The button only works on the deployed site (`https://siscomputer.gr/studio`), or
 
 ## «Θέλουν προσοχή»
 
-Ready lists in the Studio: article drafts to check, offers that end within 7 days, have ended, miss a photo or description, or are sold out.
+Ready lists in the Studio: article drafts to check, articles dated ahead, without a photo or its description, or without a related service; offers that end within 7 days, have ended, miss a photo, its description or a text, or are sold out.
 
 ## Weekly blog drafts
 

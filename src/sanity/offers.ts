@@ -1,5 +1,6 @@
 import type { PortableTextBlock } from "@portabletext/types";
 import { sanityClient } from "sanity:client";
+import { athensEndOfDay } from "../lib/hours";
 import { urlForImage } from "./lib/url-for-image";
 
 export type Offer = {
@@ -70,30 +71,6 @@ export function formatOfferDate(date: string): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
-}
-
-/** Minutes Athens is ahead of UTC at the given instant (120 in winter, 180 in summer). */
-function athensOffsetMinutes(instant: Date): number {
-  const name = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Europe/Athens",
-    timeZoneName: "shortOffset",
-  })
-    .formatToParts(instant)
-    .find((part) => part.type === "timeZoneName")?.value;
-  const match = name?.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
-  if (!match) return 120;
-  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
-  return match[1] === "-" ? -minutes : minutes;
-}
-
-/** Midnight in Athens at the end of the given YYYY-MM-DD day, as an ISO instant. */
-function athensEndOfDay(date: string): string | null {
-  const [year, month, day] = date.split("-").map(Number);
-  if (!year || !month || !day) return null;
-  const midnightUtc = Date.UTC(year, month - 1, day + 1);
-  // Athens changes clocks at 03:00/04:00, so midnight always has one clear offset.
-  const offset = athensOffsetMinutes(new Date(midnightUtc - 3 * 3600_000));
-  return new Date(midnightUtc - offset * 60_000).toISOString();
 }
 
 function daysBetween(from: string, to: string): number {

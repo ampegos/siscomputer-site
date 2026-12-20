@@ -15,6 +15,9 @@ export const postKinds = [
 
 export type PostKind = (typeof postKinds)[number]["value"];
 
+/** Kinds that are shop notices rather than how-to or tech articles. */
+export const noticeKinds: readonly PostKind[] = ["neo", "anakoinosi", "prosfora", "taxydromeio"];
+
 export function isPostKind(value: unknown): value is PostKind {
   return typeof value === "string" && postKinds.some((kind) => kind.value === value);
 }

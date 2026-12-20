@@ -2,13 +2,12 @@ import { useState } from "react";
 import { useClient, type DocumentActionComponent } from "sanity";
 import { apiVersion } from "../api";
 import { greekSlug } from "../slug";
+import { requestAi } from "./requestAi";
 
 /** Server function that asks DeepSeek: functions/api/offer-description.ts */
 const ENDPOINT = "/api/offer-description";
 
 type Result = { summary: string; body: unknown[]; usedSource: boolean };
-
-const systemFields = ["_rev", "_createdAt", "_updatedAt"];
 
 /**
  * «Γράψε περιγραφή με AI»: fills the offer's short and full description in its
@@ -29,39 +28,8 @@ export const aiDescriptionAction: DocumentActionComponent = (props) => {
     setDialog(null);
     setBusy(true);
     const draftId = `drafts.${props.id}`;
-    const nonce = crypto.randomUUID() + crypto.randomUUID();
     try {
-      const base = Object.fromEntries(
-        Object.entries(current ?? {}).filter(([name]) => !systemFields.includes(name)),
-      );
-      await client
-        .transaction()
-        .createIfNotExists({ ...base, _id: draftId, _type: props.type })
-        .patch(draftId, (patch) => patch.set({ aiRequest: { nonce, at: new Date().toISOString() } }))
-        .commit();
-
-      const started = Date.now();
-      const response = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: props.id, nonce }),
-      });
-      // The reply is streamed: spaces while DeepSeek writes, then the JSON.
-      const text = await response.text().catch(() => "");
-      let data: (Result & { error?: string }) | null = null;
-      try {
-        data = JSON.parse(text);
-      } catch {
-        data = null;
-      }
-      if (!data || data.error) {
-        const seconds = Math.round((Date.now() - started) / 1000);
-        const detail = text.trim().replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 160);
-        throw new Error(
-          data?.error ||
-            `Σφάλμα ${response.status} μετά από ${seconds} δευτ.${detail ? ` (${detail})` : ""}. Αν έχετε VPN, δοκιμάστε χωρίς.`,
-        );
-      }
+      const data = await requestAi<Result>(client, ENDPOINT, { id: props.id, type: props.type, current });
 
       const slug = current?.slug as { current?: string } | undefined;
       await client
@@ -71,7 +39,6 @@ export const aiDescriptionAction: DocumentActionComponent = (props) => {
           body: data.body,
           ...(slug?.current ? {} : { slug: { _type: "slug", current: greekSlug(title) } }),
         })
-        .unset(["aiRequest"])
         .commit();
 
       setDialog({
@@ -80,7 +47,6 @@ export const aiDescriptionAction: DocumentActionComponent = (props) => {
           : "Η περιγραφή γράφτηκε. Δεν δόθηκε σελίδα κατασκευαστή, οπότε ελέγξτε προσεκτικά τα χαρακτηριστικά πριν το Publish.",
       });
     } catch (error) {
-      await client.patch(draftId).unset(["aiRequest"]).commit().catch(() => undefined);
       setDialog({ message: `Δεν γράφτηκε περιγραφή: ${(error as Error).message}` });
     } finally {
       setBusy(false);

@@ -2,6 +2,9 @@
 
 export type DeepSeekEnv = { DEEPSEEK_API_KEY?: string; DEEPSEEK_MODEL?: string };
 
+/** A user message with a picture; `deepseek-flash` reads pictures. */
+export type ContentPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+
 /**
  * DeepSeek thinks before it answers unless told not to, and the thinking can use
  * up `maxTokens`, leaving the answer empty or cut off (finish_reason "length").
@@ -10,7 +13,7 @@ export type DeepSeekEnv = { DEEPSEEK_API_KEY?: string; DEEPSEEK_MODEL?: string }
 export async function deepseekJson(
   env: DeepSeekEnv,
   system: string,
-  user: string,
+  user: string | ContentPart[],
   maxTokens = 6000,
   timeoutMs = 120_000,
   thinking: "enabled" | "disabled" = "enabled",

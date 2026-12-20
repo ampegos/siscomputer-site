@@ -1,6 +1,7 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { servicePages } from "../../data/service-pages";
 import { postKinds } from "../kinds";
+import { aiRequestField, photoWarning } from "./shared";
 import { textBlock } from "./textBlock";
 import { greekSlug } from "../slug";
 
@@ -42,6 +43,7 @@ export const postType = defineType({
       name: "publishedAt",
       title: "Ημερομηνία",
       type: "datetime",
+      description: "Με μελλοντική ημερομηνία, το άρθρο εμφανίζεται μετά τα μεσάνυχτα εκείνης της ημέρας. Η ώρα δεν μετρά.",
       initialValue: () => new Date().toISOString(),
       validation: (rule) => rule.required(),
     }),
@@ -58,6 +60,7 @@ export const postType = defineType({
       title: "Εικόνα",
       type: "image",
       options: { hotspot: true },
+      validation: photoWarning,
       fields: [
         defineField({
           name: "alt",
@@ -81,6 +84,7 @@ export const postType = defineType({
               name: "alt",
               title: "Περιγραφή εικόνας",
               type: "string",
+              validation: (rule) => rule.required().warning("Λείπει η περιγραφή της εικόνας."),
             }),
           ],
         }),
@@ -118,6 +122,7 @@ export const postType = defineType({
       readOnly: true,
       hidden: ({ value }) => !value,
     }),
+    aiRequestField,
   ],
   preview: {
     select: {
