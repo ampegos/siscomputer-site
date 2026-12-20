@@ -2,6 +2,13 @@
 
 export type DeepSeekEnv = { DEEPSEEK_API_KEY?: string; DEEPSEEK_MODEL?: string };
 
+/** What one call used, as DeepSeek reports it. Output includes the thinking. */
+export type DeepSeekUsage = {
+  prompt_tokens?: number;
+  prompt_cache_hit_tokens?: number;
+  completion_tokens?: number;
+};
+
 /** A user message with a picture; `deepseek-flash` reads pictures. */
 export type ContentPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 
@@ -17,6 +24,7 @@ export async function deepseekJson(
   maxTokens = 6000,
   timeoutMs = 120_000,
   thinking: "enabled" | "disabled" = "enabled",
+  onUsage?: (usage: DeepSeekUsage) => void,
 ): Promise<Record<string, unknown>> {
   // One retry: a reply can come back cut off or wrapped in a code fence.
   let lastError = "";
@@ -40,7 +48,10 @@ export async function deepseekJson(
     if (!response.ok) throw new Error(`σφάλμα ${response.status} ${(await response.text()).slice(0, 200)}`);
     const data = (await response.json()) as {
       choices?: { message?: { content?: string }; finish_reason?: string }[];
+      usage?: DeepSeekUsage;
     };
+    // Also for an answer that cannot be used: it is charged too.
+    if (data.usage) onUsage?.(data.usage);
     const choice = data.choices?.[0];
     const parsed = parseJsonObject(choice?.message?.content ?? "");
     if (parsed) return parsed;

@@ -8,8 +8,9 @@ name: Daily blog draft
 
 on:
   schedule:
-    # 06:00 UTC = 08:00 (winter) / 09:00 (summer) in Greece.
-    - cron: "0 6 * * *"
+    # 04:30 UTC = 06:30 (winter) / 07:30 (summer) in Greece. It should end before
+    # 06:00 UTC, when DeepSeek charges double until 10:00 on weekdays.
+    - cron: "30 4 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

@@ -47,6 +47,8 @@ import { deepseekJson } from "../../server/deepseek.ts";
 import { apiVersion, dataset, projectId } from "../../src/sanity/api.ts";
 import { greekSlug } from "../../src/sanity/slug.ts";
 import type { PostKind } from "../../src/sanity/kinds.ts";
+import { createMeter } from "./cost.ts";
+import { relatedList, relatedPicks, relatedQuestion, relatedSystem } from "./related.ts";
 import { kinds, NOTE_KIND, planDay, storyTypes, writtenToday, type StoryType } from "./rotation.ts";
 
 type FeedType = StoryType | "extra";
@@ -320,6 +322,9 @@ const plan = onlyType && isStoryType(onlyType)
 console.log(`Order for today: ${[...(plan.note ? ["note"] : []), ...plan.types].join(", ")}`);
 
 let errors = 0;
+const meter = createMeter(model);
+// One moment for the whole run, so that the list of sources stays the same.
+const startedAt = Date.now();
 let collected: Candidate[] = [];
 let written = plan.note && existing.note ? await writeFromNote(existing.note) : false;
 if (!written) {
@@ -334,6 +339,7 @@ if (!written) {
   }
 }
 
+console.log(`\n${meter.summary()}`);
 if (!written && errors > 0) fail("No article was written because of the errors above.");
 if (!written) console.log("\nNothing worth writing today.");
 else console.log(dryRun ? "\nDry run: nothing was saved." : "\nDone. Review the draft in Studio and publish.");
@@ -449,27 +455,10 @@ async function gatherSources(story: Candidate, maxAgeDays: number): Promise<{ st
 
 /** Stories of any feed on the same subject as this one, the most useful first. */
 async function findRelated(story: Candidate, maxAgeDays: number): Promise<Candidate[]> {
-  const since = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000;
-  const seen = new Set([normalizeUrl(story.url)]);
-  const others = collected.filter((item) => {
-    const url = normalizeUrl(item.url);
-    if (item.source === story.source || item.date.getTime() < since || seen.has(url)) return false;
-    seen.add(url);
-    return true;
-  });
-  if (others.length === 0) return [];
-  const result = await askDeepseek<{ picks: number[] }>(
-    `You collect sources for one article. You get its main story and a list of other stories.
-Choose up to 8 from the list that are about the SAME specific subject: the same feature, product, event or task, so that their facts can go in the same article. The most useful first: the maker's own announcement, then those that add steps, limits, prices, risks or availability.
-A story that only shares the company, the app or the word AI is NOT on the same subject. If none fits, reply with an empty list.
-Reply only with JSON, for example: {"picks": [12, 3]}`,
-    `Main story: ${story.source}: ${story.title}\n${clip(story.summary, 400)}\n\nOther stories:\n${others
-      .map((item, index) => `[${index}] ${item.date.toISOString().slice(0, 10)} ${item.source}: ${clip(item.title, 160)} — ${clip(item.summary, 100)}`)
-      .join("\n")}`,
-  );
-  return [...new Set(asArray(result.picks))]
-    .filter((index) => Number.isInteger(index) && others[index])
-    .map((index) => others[index]);
+  const list = relatedList(collected, startedAt - maxAgeDays * 24 * 60 * 60 * 1000, normalizeUrl);
+  if (!list.some((item) => item.source !== story.source)) return [];
+  const result = await askDeepseek<{ picks: number[] }>(relatedSystem, relatedQuestion(list, story));
+  return relatedPicks(list, asArray(result.picks), story);
 }
 
 /** Writes one article and saves it as a draft. Throws when it cannot be written. */
@@ -748,7 +737,7 @@ function checkDraft(draft: Draft): Draft {
 // with a low one the answer comes back empty or cut off.
 async function askDeepseek<T>(system: string, user: string): Promise<T> {
   const env = { DEEPSEEK_API_KEY: deepseekKey, DEEPSEEK_MODEL: model };
-  return (await deepseekJson(env, system, user, 24_000, 300_000)) as T;
+  return (await deepseekJson(env, system, user, 24_000, 300_000, "enabled", (usage) => meter.add(usage))) as T;
 }
 
 // ---------------------------------------------------------------------------

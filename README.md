@@ -152,10 +152,11 @@ The blog explains technology and AI to people who are not technical. Every morni
 How it chooses and writes:
 
 - One article a day, by the date in Greece, runs by hand included. Tick `ignore_limit` to write another. A dry run ignores the limit.
-- DeepSeek reads the titles of all the stories of `maxAgeDays`, shortlists up to 25, and scores each from 0 to 5 on four things: useful in daily life, fits the column and ordinary people, applies in Greece, still true in two weeks. Under `minScore` (15 of 20 for `tips` and `advice`, 17 for `news` and `tech`) nothing is written.
+- DeepSeek reads the titles of all the stories of `maxAgeDays`, shortlists up to 25, and scores each from 0 to 5 on four things: useful in daily life, fits the column and ordinary people, applies in Greece, still true in two weeks. Under `minScore` (15 of 20 for `tips` and `advice`, 16 for `news`, 17 for `tech`) nothing is written.
 - An article from the feeds combines 2–4 sources: the chosen story and others on the same subject, each from another site. A subject that only one site covers is skipped. So is a feature that has not come to Greece yet, judged first from the title and then from the sources' texts. The sources used are linked at the end of the article.
 - It writes from the note or the sources' full texts, in the voice of `voice.md`, as a new article and not a translation. Then a second pass, the editor, removes what the material does not support and rewrites what breaks the guide. An article from the feeds that claims experience of the shop («δοκιμάσαμε», «μας έφεραν») is dropped.
 - When a source cannot be read, or the writing fails or is rejected, the next story takes its place. A note that fails stays for the next run. If errors leave the run with no article at all, the workflow fails.
+- The last lines of the log say how many tokens the run used and about what it cost. The prices are in `scripts/tech-news/cost.ts`. The workflow starts at 04:30 UTC, before DeepSeek's expensive hours.
 - The reason is in the draft's read-only field «Γιατί επιλέχθηκε (αυτόματο)», and the top 5 of each type in the workflow's log.
 - The photo: the note's own, or a stock one. DeepSeek suggests searches for what the photo should show, the script gathers candidates from Pixabay (and Pexels), and DeepSeek picks the one that fits and writes its Greek alt text from the photo's tags.
 
