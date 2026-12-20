@@ -8,7 +8,7 @@ import PostCover from "../../components/PostCover.astro";
 import ShareButtons from "../../components/ShareButtons.astro";
 import OfferTracking from "../../components/OfferTracking.astro";
 import OfferSignup from "../../components/OfferSignup.astro";
-import { canonicalUrl, site } from "../../data/site";
+import { breadcrumbJsonLd, canonicalUrl, site } from "../../data/site";
 import { formatPrice, getActiveOffers, type Offer } from "../../sanity/offers";
 import { getShop } from "../../sanity/shop";
 
@@ -47,8 +47,7 @@ function fingerprint(value: string): string {
 const description =
   offer.description ?? `${offer.title} σε προσφορά στο SIScomputer, ${site.street}, ${site.locality}.`;
 
-const jsonLd = JSON.stringify({
-  "@context": "https://schema.org",
+const productJsonLd = {
   "@type": "Product",
   name: offer.title,
   description,
@@ -71,8 +70,18 @@ const jsonLd = JSON.stringify({
         ]
       : undefined,
     availability: "https://schema.org/InStoreOnly",
-    seller: { "@type": "Organization", name: site.name, url: site.url },
+    seller: { "@id": `${site.url}/#business` },
   },
+};
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    productJsonLd,
+    breadcrumbJsonLd([
+      { name: "Προσφορές", path: "/prosfores/" },
+      { name: offer.title, path },
+    ]),
+  ],
 }).replace(/</g, "\\u003c");
 ---
 

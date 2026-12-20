@@ -1606,11 +1606,11 @@ main {
   display: grid;
 }
 
-.service-index li {
+.service-index > li {
   border-bottom: 1px solid var(--line);
 }
 
-.service-index a {
+.service-index > li > a {
   display: grid;
   grid-template-columns: 2rem 1fr;
   grid-template-areas:
@@ -1646,11 +1646,21 @@ main {
   color: var(--muted);
 }
 
-.service-index a:hover .service-index-title {
+.service-index > li > a:hover .service-index-title {
   color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.18em;
+}
+
+/* Lines up with the text of the link above it. */
+.service-index-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: -0.5rem 0 1.15rem 3rem;
+  padding: 0;
+  list-style: none;
 }
 
 /* News on the home page */

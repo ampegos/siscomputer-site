@@ -6,7 +6,7 @@ import PostCover from "../../components/PostCover.astro";
 import PostList from "../../components/PostList.astro";
 import ShareButtons from "../../components/ShareButtons.astro";
 import { findServicePage, servicePagePath } from "../../data/service-pages";
-import { canonicalUrl, site } from "../../data/site";
+import { breadcrumbJsonLd, canonicalUrl, site } from "../../data/site";
 import { articleHeadings, formatReadingTime, normalizeComparable } from "../../lib/text";
 import { getActiveOffers } from "../../sanity/offers";
 import { noticeKinds } from "../../sanity/kinds";
@@ -63,8 +63,7 @@ const showHelp = Boolean(servicePage) || !post.kind || !noticeKinds.includes(pos
 const offer = post.relatedOffer && (await getActiveOffers()).find((item) => item.id === post.relatedOffer);
 // Google cuts long titles; it shows the site's name on its own anyway.
 const pageTitle = post.title.length > 45 ? post.title : `${post.title} | SIScomputer`;
-const jsonLd = JSON.stringify({
-  "@context": "https://schema.org",
+const articleJsonLd = {
   "@type": "BlogPosting",
   headline: post.title,
   datePublished: post.publishedAt,
@@ -79,11 +78,17 @@ const jsonLd = JSON.stringify({
     name: site.name,
     url: site.url,
   },
-  publisher: {
-    "@type": "Organization",
-    name: site.name,
-    url: site.url,
-  },
+  publisher: { "@id": `${site.url}/#business` },
+};
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    articleJsonLd,
+    breadcrumbJsonLd([
+      { name: "Νέα", path: "/nea/" },
+      { name: post.title, path: articlePath },
+    ]),
+  ],
 }).replace(/</g, "\\u003c");
 
 function pagesDescription(title: string): string {
@@ -113,6 +118,7 @@ const shop = await getShop();
   image={post.imageUrl ?? undefined}
   imageAlt={post.imageAlt ?? post.title}
   extraJsonLd={jsonLd}
+  article={{ publishedAt: post.publishedAt, updatedAt: post.updatedAt }}
 >
   <div class="read-progress" data-read-progress aria-hidden="true"><span></span></div>
 

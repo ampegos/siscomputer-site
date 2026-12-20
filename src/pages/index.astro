@@ -6,6 +6,7 @@ import Team from "../components/Team.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
 import PostList from "../components/PostList.astro";
 import OfferList from "../components/OfferList.astro";
+import { mainPageOf, pagesOfService, servicePagePath } from "../data/service-pages";
 import { mapsEmbedUrl, mapsUrl, pages, site } from "../data/site";
 import { formatReadingTime } from "../lib/text";
 import { getPostSummaries } from "../sanity/posts";
@@ -31,7 +32,15 @@ const postOffice = services.find((service) => service.id === "taxydromeio");
 const indexOrder = ["episkeves", "ypologistes", "kinita", "epicheiriseis", "ektyposeis", "diktyosi"];
 const indexedServices = indexOrder
   .map((id) => services.find((service) => service.id === id))
-  .filter((service): service is (typeof services)[number] => Boolean(service));
+  .filter((service): service is (typeof services)[number] => Boolean(service))
+  .map((service) => {
+    const main = mainPageOf(service.id);
+    return {
+      ...service,
+      href: main ? servicePagePath(main) : `/ypiresies/#${service.id}`,
+      more: pagesOfService(service.id).filter((page) => page !== main),
+    };
+  });
 const shop = await getShop();
 ---
 
@@ -67,13 +76,22 @@ const shop = await getShop();
         {
           indexedServices.map((service) => (
             <li>
-              <a href={`/ypiresies/#${service.id}`}>
+              <a href={service.href}>
                 <span class="service-index-icon">
                   <ServiceIcon id={service.id} />
                 </span>
                 <span class="service-index-title">{service.title}</span>
                 <span class="service-index-summary">{service.summary}</span>
               </a>
+              {service.more.length > 0 && (
+                <ul class="service-index-more">
+                  {service.more.map((page) => (
+                    <li>
+                      <a href={servicePagePath(page)}>{page.name}</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))
         }
