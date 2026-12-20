@@ -291,6 +291,8 @@ export const servicePages: ServicePage[] = [
 
 export const servicePagePath = (page: ServicePage) => `/ypiresies/${page.slug}/`;
 
+export const findServicePage = (slug: unknown) => servicePages.find((page) => page.slug === slug) ?? null;
+
 export const pagesOfService = (serviceId: string) => servicePages.filter((page) => page.serviceId === serviceId);
 
 /** What brings people to the shop, in their own words, and the page or section that answers it. */

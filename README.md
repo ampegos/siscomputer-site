@@ -83,6 +83,10 @@ SANITY_AUTH_TOKEN=... GITHUB_PAT=... npm run setup:sanity-webhook
 Webhook target: `https://api.github.com/repos/ampegos/siscomputer-site/dispatches`  
 Filter: `_type in ["post", "offer", "specialHours", "service"]` · Dataset: `production` · Trigger: create, update, delete · Drafts off
 
+### Links from an article
+
+Two optional fields at the end of an article lead readers to the shop. **«Σχετική υπηρεσία»** (one of the pages of `src/data/service-pages.ts`) changes the help card under the article to that service, and lists the article on the service's page. **«Σχετική προσφορά»** shows the offer under the article only while it runs.
+
 ## Offers
 
 In `/studio` → «Προσφορές», create a document with the product, photo, offer price, optional original price (shown struck through with the discount percent), «Εμφάνιση από» and optional «Ισχύει έως». Publish it, and the site rebuilds as for a post.

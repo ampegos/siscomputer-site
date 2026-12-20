@@ -1,4 +1,5 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { servicePages } from "../../data/service-pages";
 import { postKinds } from "../kinds";
 import { textBlock } from "./textBlock";
 import { greekSlug } from "../slug";
@@ -84,6 +85,22 @@ export const postType = defineType({
           ],
         }),
       ],
+    }),
+    defineField({
+      name: "relatedService",
+      title: "Σχετική υπηρεσία (προαιρετικό)",
+      type: "string",
+      description: "Στο τέλος του άρθρου φαίνεται κάρτα για αυτή την υπηρεσία, και το άρθρο φαίνεται στη σελίδα της.",
+      options: { list: servicePages.map((page) => ({ title: page.name, value: page.slug })), layout: "dropdown" },
+    }),
+    defineField({
+      name: "relatedOffer",
+      title: "Σχετική προσφορά (προαιρετικό)",
+      type: "reference",
+      to: [{ type: "offer" }],
+      // Weak, so that the offer can still be deleted.
+      weak: true,
+      description: "Φαίνεται στο τέλος του άρθρου όσο ισχύει η προσφορά. Όταν λήξει ή εξαντληθεί, φεύγει μόνη της.",
     }),
     defineField({
       name: "sourceUrl",

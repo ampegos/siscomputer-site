@@ -1,5 +1,6 @@
 import type { PortableTextBlock } from "@portabletext/types";
 import { sanityClient } from "sanity:client";
+import { findServicePage } from "../data/service-pages";
 import { readingMinutes } from "../lib/text";
 import { isPostKind, postKinds, type PostKind } from "./kinds";
 import { urlForImage } from "./lib/url-for-image";
@@ -23,6 +24,10 @@ export type PostSummary = {
   imageUrl: string | null;
   imageAlt: string | null;
   readingMinutes: number;
+  /** Slug of the page in src/data/service-pages.ts that the article leads to. */
+  relatedService: string | null;
+  /** Id of an offer, which may have ended: look it up in getActiveOffers(). */
+  relatedOffer: string | null;
 };
 
 export type Post = PostSummary & {
@@ -37,6 +42,8 @@ const summaryQuery = `*[_type == "post" && defined(slug.current) && defined(publ
   excerpt,
   kind,
   mainImage,
+  relatedService,
+  "relatedOffer": relatedOffer._ref,
   "textLength": length(pt::text(body))
 }`;
 
@@ -47,6 +54,8 @@ const postQuery = `*[_type == "post" && slug.current == $slug][0] {
   excerpt,
   kind,
   mainImage,
+  relatedService,
+  "relatedOffer": relatedOffer._ref,
   "textLength": length(pt::text(body)),
   _updatedAt,
   body
@@ -92,6 +101,8 @@ function parseSummary(value: unknown, imageWidth: number): PostSummary | null {
     kind,
     ...imageFields(record.mainImage, imageWidth),
     readingMinutes: readingMinutes(textLength),
+    relatedService: findServicePage(record.relatedService)?.slug ?? null,
+    relatedOffer: typeof record.relatedOffer === "string" ? record.relatedOffer : null,
   };
 }
 
