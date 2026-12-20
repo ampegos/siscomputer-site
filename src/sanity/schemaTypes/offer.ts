@@ -1,5 +1,6 @@
 import { defineField, defineType } from "sanity";
 import { greekSlug } from "../slug";
+import { aiRequestField, photoWarning } from "./shared";
 import { textBlock } from "./textBlock";
 import { OfferStats } from "../components/OfferStats";
 
@@ -42,6 +43,7 @@ export const offerType = defineType({
       title: "Φωτογραφία",
       type: "image",
       options: { hotspot: true },
+      validation: photoWarning,
       fields: [
         defineField({
           name: "alt",
@@ -120,17 +122,7 @@ export const offerType = defineType({
       readOnly: true,
       hidden: ({ value }) => !value,
     }),
-    defineField({
-      name: "aiRequest",
-      title: "Αίτημα AI",
-      type: "object",
-      hidden: true,
-      readOnly: true,
-      fields: [
-        defineField({ name: "nonce", type: "string" }),
-        defineField({ name: "at", type: "datetime" }),
-      ],
-    }),
+    aiRequestField,
     defineField({
       name: "order",
       title: "Σειρά",

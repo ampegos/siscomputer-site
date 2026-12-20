@@ -13,6 +13,7 @@ import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
 import { site } from "../data/site";
 import { formatOfferDate, formatPrice, priceParts, type Offer } from "../sanity/offers";
+import { getShop } from "../sanity/shop";
 
 type Node = { type: string; props: Record<string, unknown> };
 type Style = Record<string, string | number>;
@@ -203,7 +204,7 @@ function deadline(offer: Offer): string {
   return offer.note ?? "Έως εξαντλήσεως αποθέματος";
 }
 
-function footer(logoSrc: string, fontSize: number): Node {
+function footer(logoSrc: string, phone: string, fontSize: number): Node {
   return h(
     "div",
     { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" },
@@ -211,7 +212,7 @@ function footer(logoSrc: string, fontSize: number): Node {
     h(
       "div",
       { display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize, color: muted },
-      h("div", { fontWeight: 700, color: ink }, `Κράτηση: ${site.phoneDisplay}`),
+      h("div", { fontWeight: 700, color: ink }, `Κράτηση: ${phone}`),
       h("div", {}, `${site.street}, ${site.locality}`),
     ),
   );
@@ -224,7 +225,7 @@ async function render(node: Node, width: number, height: number): Promise<Buffer
 
 /** 1200×630, for links shared on Facebook, Viber and WhatsApp. */
 export async function shareImage(offer: Offer): Promise<Buffer> {
-  const [photoSrc, logoSrc] = await Promise.all([photo(offer), logo()]);
+  const [photoSrc, logoSrc, shop] = await Promise.all([photo(offer), logo(), getShop()]);
   const node = h(
     "div",
     {
@@ -249,7 +250,7 @@ export async function shareImage(offer: Offer): Promise<Buffer> {
         h("div", { fontSize: 26, fontWeight: 700, color: muted }, deadline(offer)),
       ),
       h("div", { display: "flex", justifyContent: "flex-end" }, tag(offer, 1)),
-      footer(logoSrc, 20),
+      footer(logoSrc, shop.phoneDisplay, 20),
     ),
   );
   return render(node, 1200, 630);
@@ -257,7 +258,7 @@ export async function shareImage(offer: Offer): Promise<Buffer> {
 
 /** 1080×1080, for Facebook and Instagram posts and stories. */
 export async function squareImage(offer: Offer): Promise<Buffer> {
-  const [photoSrc, logoSrc] = await Promise.all([photo(offer), logo()]);
+  const [photoSrc, logoSrc, shop] = await Promise.all([photo(offer), logo(), getShop()]);
   const node = h(
     "div",
     {
@@ -283,7 +284,7 @@ export async function squareImage(offer: Offer): Promise<Buffer> {
       h("div", { fontSize: 50, fontWeight: 800, lineHeight: 1.1, letterSpacing: -1 }, offer.title),
       h("div", { fontSize: 28, fontWeight: 700, color: muted }, deadline(offer)),
     ),
-    h("div", { display: "flex", marginTop: "auto" }, footer(logoSrc, 26)),
+    h("div", { display: "flex", marginTop: "auto" }, footer(logoSrc, shop.phoneDisplay, 26)),
   );
   return render(node, 1080, 1080);
 }

@@ -1,7 +1,8 @@
 import type { StructureBuilder, StructureResolver } from "sanity/structure";
 import { services } from "../data/site";
-import { addDays, athensNow } from "../lib/hours";
+import { addDays, athensEndOfDay, athensNow } from "../lib/hours";
 import { apiVersion } from "./api";
+import { noticeKinds } from "./kinds";
 import { serviceDocumentId } from "./serviceIds";
 
 /** Days before an offer's last day that it counts as ending soon. */
@@ -16,6 +17,24 @@ const checks: Check[] = [
     type: "post",
     // The Studio reads drafts under their published id; _originalId keeps the real one.
     filter: `_type == "post" && (_id in path("drafts.**") || string::startsWith(_originalId, "drafts."))`,
+  },
+  {
+    id: "scheduled",
+    title: "Άρθρα με μελλοντική ημερομηνία",
+    type: "post",
+    filter: `_type == "post" && dateTime(publishedAt) >= dateTime($endOfToday)`,
+  },
+  {
+    id: "posts-photo",
+    title: "Άρθρα χωρίς εικόνα ή περιγραφή εικόνας",
+    type: "post",
+    filter: `_type == "post" && (!defined(mainImage.asset) || coalesce(mainImage.alt, "") == "")`,
+  },
+  {
+    id: "posts-service",
+    title: "Άρθρα χωρίς σχετική υπηρεσία",
+    type: "post",
+    filter: `_type == "post" && !defined(relatedService) && !(kind in ${JSON.stringify(noticeKinds)})`,
   },
   {
     id: "ending",
@@ -33,7 +52,7 @@ const checks: Check[] = [
     id: "incomplete",
     title: "Προσφορές χωρίς φωτογραφία ή περιγραφή",
     type: "offer",
-    filter: `_type == "offer" && (!defined(image.asset) || !defined(description) || !defined(body))`,
+    filter: `_type == "offer" && (!defined(image.asset) || coalesce(image.alt, "") == "" || !defined(description) || !defined(body))`,
   },
   {
     id: "sold-out",
@@ -62,7 +81,7 @@ function attentionList(S: StructureBuilder) {
               .schemaType(check.type)
               .apiVersion(apiVersion)
               .filter(check.filter)
-              .params({ today, soon: addDays(today, ENDING_DAYS) })
+              .params({ today, soon: addDays(today, ENDING_DAYS), endOfToday: athensEndOfDay(today) })
               .initialValueTemplates([]);
           }),
       ),
@@ -102,4 +121,5 @@ export const structure: StructureResolver = (S) =>
       S.documentTypeListItem("offer").title("Προσφορές"),
       S.documentTypeListItem("specialHours").title("Αργίες και έκτακτο ωράριο"),
       S.listItem().id("services").title("Υπηρεσίες και τιμές").child(serviceList(S)),
+      S.listItem().singleton("shopSettings"),
     ]);

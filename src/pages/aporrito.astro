@@ -1,6 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { emailHref, phoneHref, site } from "../data/site";
+import { site } from "../data/site";
+import { getShop } from "../sanity/shop";
+
+const shop = await getShop();
 ---
 
 <BaseLayout
@@ -19,8 +22,8 @@ import { emailHref, phoneHref, site } from "../data/site";
     <div class="post-body">
       <h2>Ποιος είναι υπεύθυνος</h2>
       <p>
-        {site.name}, {site.street}, {site.locality} {site.postalCode}. Τηλέφωνο <a href={phoneHref}>{site.phoneDisplay}</a>,
-        email <a href={emailHref}>{site.email}</a>.
+        {site.name}, {site.street}, {site.locality} {site.postalCode}. Τηλέφωνο <a href={shop.phoneHref}>{shop.phoneDisplay}</a>,
+        email <a href={shop.emailHref}>{shop.email}</a>.
       </p>
 
       <h2>Email για τις προσφορές</h2>
@@ -35,7 +38,7 @@ import { emailHref, phoneHref, site } from "../data/site";
       </p>
       <p>
         Διαγράφεστε όποτε θέλετε από τον σύνδεσμο «διαγραφή» στο κάτω μέρος κάθε email, ή γράφοντάς μας στο{" "}
-        <a href={emailHref}>{site.email}</a>. Τότε το email σας σβήνεται από τη λίστα.
+        <a href={shop.emailHref}>{shop.email}</a>. Τότε το email σας σβήνεται από τη λίστα.
       </p>
 
       <h2>Επισκέψεις στο site</h2>
@@ -54,7 +57,7 @@ import { emailHref, phoneHref, site } from "../data/site";
       <h2>Τα δικαιώματά σας</h2>
       <p>
         Μπορείτε να ζητήσετε να δείτε, να διορθώσετε ή να διαγράψετε τα στοιχεία σας, στο{" "}
-        <a href={emailHref}>{site.email}</a> ή στο κατάστημα. Αν θεωρείτε ότι δεν τα χειριστήκαμε σωστά, μπορείτε να
+        <a href={shop.emailHref}>{shop.email}</a> ή στο κατάστημα. Αν θεωρείτε ότι δεν τα χειριστήκαμε σωστά, μπορείτε να
         απευθυνθείτε στην Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (dpa.gr).
       </p>
     </div>

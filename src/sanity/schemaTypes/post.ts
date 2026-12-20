@@ -1,5 +1,7 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { servicePages } from "../../data/service-pages";
 import { postKinds } from "../kinds";
+import { aiRequestField, photoWarning } from "./shared";
 import { textBlock } from "./textBlock";
 import { greekSlug } from "../slug";
 
@@ -41,6 +43,7 @@ export const postType = defineType({
       name: "publishedAt",
       title: "Ημερομηνία",
       type: "datetime",
+      description: "Με μελλοντική ημερομηνία, το άρθρο εμφανίζεται μετά τα μεσάνυχτα εκείνης της ημέρας. Η ώρα δεν μετρά.",
       initialValue: () => new Date().toISOString(),
       validation: (rule) => rule.required(),
     }),
@@ -57,6 +60,7 @@ export const postType = defineType({
       title: "Εικόνα",
       type: "image",
       options: { hotspot: true },
+      validation: photoWarning,
       fields: [
         defineField({
           name: "alt",
@@ -80,10 +84,27 @@ export const postType = defineType({
               name: "alt",
               title: "Περιγραφή εικόνας",
               type: "string",
+              validation: (rule) => rule.required().warning("Λείπει η περιγραφή της εικόνας."),
             }),
           ],
         }),
       ],
+    }),
+    defineField({
+      name: "relatedService",
+      title: "Σχετική υπηρεσία (προαιρετικό)",
+      type: "string",
+      description: "Στο τέλος του άρθρου φαίνεται κάρτα για αυτή την υπηρεσία, και το άρθρο φαίνεται στη σελίδα της.",
+      options: { list: servicePages.map((page) => ({ title: page.name, value: page.slug })), layout: "dropdown" },
+    }),
+    defineField({
+      name: "relatedOffer",
+      title: "Σχετική προσφορά (προαιρετικό)",
+      type: "reference",
+      to: [{ type: "offer" }],
+      // Weak, so that the offer can still be deleted.
+      weak: true,
+      description: "Φαίνεται στο τέλος του άρθρου όσο ισχύει η προσφορά. Όταν λήξει ή εξαντληθεί, φεύγει μόνη της.",
     }),
     defineField({
       name: "sourceUrl",
@@ -101,6 +122,7 @@ export const postType = defineType({
       readOnly: true,
       hidden: ({ value }) => !value,
     }),
+    aiRequestField,
   ],
   preview: {
     select: {

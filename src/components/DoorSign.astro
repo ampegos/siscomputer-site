@@ -1,7 +1,8 @@
 ---
-import { hours, schedule } from "../data/site";
 import { addDays, athensNow, formatDays } from "../lib/hours";
+import { rowTime } from "../lib/shop";
 import { getSpecialHours } from "../sanity/hours";
+import { getShop } from "../sanity/shop";
 
 interface Props {
   /** One line («Ανοιχτά μέχρι τις 21:00 σήμερα») that links to the full sign. */
@@ -11,8 +12,9 @@ interface Props {
 }
 
 const { compact = false, hoursHref = "#orario" } = Astro.props;
+const { schedule } = await getShop();
 const schedulePayload = schedule.map((row) => ({
-  days: [...row.days],
+  days: row.days,
   opens: row.opens,
   closes: row.closes,
 }));
@@ -44,15 +46,15 @@ const listed = specials.filter((item) => item.from <= listUntil);
       <p class="door-sign-detail" data-sign-detail hidden></p>
       <dl class="door-sign-week">
         {
-          hours.map((row, index) => (
-            <div data-row-days={JSON.stringify(schedule[index].days)}>
+          schedule.map((row) => (
+            <div data-row-days={JSON.stringify(row.days)}>
               <dt>
-                {row.days}
+                {row.label}
                 <span class="sr-only" data-today-label hidden>
                   (σήμερα)
                 </span>
               </dt>
-              <dd class={row.closed ? "is-closed" : undefined}>{row.time}</dd>
+              <dd class={row.opens ? undefined : "is-closed"}>{rowTime(row)}</dd>
             </div>
           ))
         }

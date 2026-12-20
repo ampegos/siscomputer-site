@@ -1,5 +1,7 @@
 import type { PortableTextBlock } from "@portabletext/types";
 import { sanityClient } from "sanity:client";
+import { findServicePage } from "../data/service-pages";
+import { athensEndOfDay, athensNow } from "../lib/hours";
 import { readingMinutes } from "../lib/text";
 import { isPostKind, postKinds, type PostKind } from "./kinds";
 import { urlForImage } from "./lib/url-for-image";
@@ -23,6 +25,10 @@ export type PostSummary = {
   imageUrl: string | null;
   imageAlt: string | null;
   readingMinutes: number;
+  /** Slug of the page in src/data/service-pages.ts that the article leads to. */
+  relatedService: string | null;
+  /** Id of an offer, which may have ended: look it up in getActiveOffers(). */
+  relatedOffer: string | null;
 };
 
 export type Post = PostSummary & {
@@ -30,13 +36,16 @@ export type Post = PostSummary & {
   body: PortableTextBlock[];
 };
 
-const summaryQuery = `*[_type == "post" && defined(slug.current) && defined(publishedAt)] | order(publishedAt desc) {
+/** A post dated ahead waits for its day: the nightly build brings it out. */
+const summaryQuery = `*[_type == "post" && defined(slug.current) && defined(publishedAt) && dateTime(publishedAt) < dateTime($endOfToday)] | order(publishedAt desc) {
   title,
   "slug": slug.current,
   publishedAt,
   excerpt,
   kind,
   mainImage,
+  relatedService,
+  "relatedOffer": relatedOffer._ref,
   "textLength": length(pt::text(body))
 }`;
 
@@ -47,6 +56,8 @@ const postQuery = `*[_type == "post" && slug.current == $slug][0] {
   excerpt,
   kind,
   mainImage,
+  relatedService,
+  "relatedOffer": relatedOffer._ref,
   "textLength": length(pt::text(body)),
   _updatedAt,
   body
@@ -92,11 +103,15 @@ function parseSummary(value: unknown, imageWidth: number): PostSummary | null {
     kind,
     ...imageFields(record.mainImage, imageWidth),
     readingMinutes: readingMinutes(textLength),
+    relatedService: findServicePage(record.relatedService)?.slug ?? null,
+    relatedOffer: typeof record.relatedOffer === "string" ? record.relatedOffer : null,
   };
 }
 
 export async function getPostSummaries(): Promise<PostSummary[]> {
-  const raw = await sanityClient.fetch<unknown>(summaryQuery);
+  const raw = await sanityClient.fetch<unknown>(summaryQuery, {
+    endOfToday: athensEndOfDay(athensNow(new Date()).date),
+  });
   if (!Array.isArray(raw)) throw new Error("Sanity posts query did not return a list.");
 
   const posts: PostSummary[] = [];

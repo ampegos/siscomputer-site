@@ -7,9 +7,9 @@ import OfferDeadline from "./OfferDeadline.astro";
 import OfferPrice from "./OfferPrice.astro";
 import OfferTracking from "./OfferTracking.astro";
 import PostCover from "./PostCover.astro";
-import { phoneHref, site } from "../data/site";
 import type { Offer } from "../sanity/offers";
 import type { PostSummary } from "../sanity/posts";
+import { getShop } from "../sanity/shop";
 
 interface Props {
   offer?: Offer;
@@ -17,6 +17,7 @@ interface Props {
 }
 
 const { offer, post } = Astro.props;
+const shop = await getShop();
 ---
 
 {
@@ -51,8 +52,8 @@ const { offer, post } = Astro.props;
           </h2>
           <OfferDeadline offer={offer} />
         </div>
-        <a class="shop-window-call" data-call-cta href={phoneHref}>
-          Κράτηση στο {site.phoneDisplay}
+        <a class="shop-window-call" data-call-cta href={shop.phoneHref}>
+          Κράτηση στο {shop.phoneDisplay}
         </a>
       </div>
     </article>

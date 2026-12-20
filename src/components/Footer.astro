@@ -1,5 +1,8 @@
 ---
-import { emailHref, nav, phoneHref, site } from "../data/site";
+import { nav, site } from "../data/site";
+import { getShop } from "../sanity/shop";
+
+const shop = await getShop();
 ---
 
 <footer class="site-footer">
@@ -16,8 +19,8 @@ import { emailHref, nav, phoneHref, site } from "../data/site";
         {nav.map((item) => <a href={item.href}>{item.label}</a>)}
       </nav>
       <div class="footer-contact">
-        <p><a href={phoneHref}>{site.phoneDisplay}</a></p>
-        <p><a href={emailHref}>{site.email}</a></p>
+        <p><a href={shop.phoneHref}>{shop.phoneDisplay}</a></p>
+        <p><a href={shop.emailHref}>{shop.email}</a></p>
         <p>
           <a href={site.facebook} rel="noopener noreferrer" target="_blank">
             Facebook

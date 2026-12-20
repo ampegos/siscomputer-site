@@ -1,20 +1,24 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import OfferList from "../../components/OfferList.astro";
 import PortableText from "../../components/PortableText.astro";
 import PostCover from "../../components/PostCover.astro";
 import PostList from "../../components/PostList.astro";
 import ShareButtons from "../../components/ShareButtons.astro";
-import { canonicalUrl, phoneHref, site } from "../../data/site";
+import { findServicePage, servicePagePath } from "../../data/service-pages";
+import { canonicalUrl, site } from "../../data/site";
 import { articleHeadings, formatReadingTime, normalizeComparable } from "../../lib/text";
+import { getActiveOffers } from "../../sanity/offers";
+import { noticeKinds } from "../../sanity/kinds";
 import { newsKindPath } from "../../sanity/pagination";
 import {
   formatPostDate,
   getPost,
   getPostSummaries,
   kindLabel,
-  type PostKind,
   type PostSummary,
 } from "../../sanity/posts";
+import { getShop } from "../../sanity/shop";
 
 export async function getStaticPaths() {
   const posts = await getPostSummaries();
@@ -45,9 +49,6 @@ if (!slug) throw new Error("Missing post slug.");
 const post = await getPost(slug);
 if (!post) throw new Error(`Sanity post not found: ${slug}`);
 
-/** Kinds that are shop notices rather than how-to or tech articles: no help card. */
-const noticeKinds: PostKind[] = ["neo", "anakoinosi", "prosfora", "taxydromeio"];
-
 const label = kindLabel(post.kind);
 const description = post.excerpt || pagesDescription(post.title);
 const articlePath = `/nea/${post.slug}/`;
@@ -55,7 +56,11 @@ const articleUrl = canonicalUrl(articlePath);
 const showExcerpt = shouldShowExcerpt(post.title, post.excerpt);
 const headings = articleHeadings(post.body);
 const showToc = headings.length >= 3;
-const showHelp = !post.kind || !noticeKinds.includes(post.kind);
+const servicePage = findServicePage(post.relatedService);
+// Shop notices have no help card, unless the editor chose a service.
+const showHelp = Boolean(servicePage) || !post.kind || !noticeKinds.includes(post.kind);
+// Only while it runs: an ended or sold-out offer is not in the list.
+const offer = post.relatedOffer && (await getActiveOffers()).find((item) => item.id === post.relatedOffer);
 // Google cuts long titles; it shows the site's name on its own anyway.
 const pageTitle = post.title.length > 45 ? post.title : `${post.title} | SIScomputer`;
 const jsonLd = JSON.stringify({
@@ -98,6 +103,7 @@ function shouldShowExcerpt(title: string, excerpt: string): boolean {
   const overlap = excerptTokens.filter((token) => titleTokens.has(token)).length;
   return overlap / excerptTokens.length < 0.85;
 }
+const shop = await getShop();
 ---
 
 <BaseLayout
@@ -148,20 +154,39 @@ function shouldShowExcerpt(title: string, excerpt: string): boolean {
       {post.body.length > 0 && <PortableText value={post.body} />}
 
       {
+        offer && (
+          <section class="post-offer" aria-labelledby="post-offer-title">
+            <h2 id="post-offer-title">Σε προσφορά στο κατάστημα</h2>
+            <OfferList offers={[offer]} headingLevel="h3" />
+          </section>
+        )
+      }
+
+      {
         showHelp && (
           <aside class="post-help" aria-labelledby="help-title" data-call-cta>
-            <h2 id="help-title">Θέλετε να το δούμε μαζί;</h2>
-            <p>
-              Φέρτε τη συσκευή σας στο κατάστημα, {site.street} στο {site.locality}, ή καλέστε μας και θα σας
-              πούμε τι χρειάζεται.
-            </p>
+            <h2 id="help-title">{servicePage?.cta.heading ?? "Θέλετε να το δούμε μαζί;"}</h2>
+            {servicePage ? (
+              <p>{servicePage.cta.text}</p>
+            ) : (
+              <p>
+                Φέρτε τη συσκευή σας στο κατάστημα, {site.street} στο {site.locality}, ή καλέστε μας και θα σας
+                πούμε τι χρειάζεται.
+              </p>
+            )}
             <div class="post-help-actions">
-              <a class="btn btn-primary" href={phoneHref}>
-                Καλέστε {site.phoneDisplay}
+              <a class="btn btn-primary" href={shop.phoneHref}>
+                Καλέστε {shop.phoneDisplay}
               </a>
-              <a class="btn btn-ghost" href="/epikoinonia/">
-                Ώρες και διεύθυνση
-              </a>
+              {servicePage ? (
+                <a class="btn btn-ghost" href={servicePagePath(servicePage)}>
+                  {servicePage.name}
+                </a>
+              ) : (
+                <a class="btn btn-ghost" href="/epikoinonia/">
+                  Ώρες και διεύθυνση
+                </a>
+              )}
             </div>
           </aside>
         )

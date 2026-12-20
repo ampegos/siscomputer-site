@@ -57,6 +57,30 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** Minutes Athens is ahead of UTC at the given instant (120 in winter, 180 in summer). */
+function athensOffsetMinutes(instant: Date): number {
+  const name = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Athens",
+    timeZoneName: "shortOffset",
+  })
+    .formatToParts(instant)
+    .find((part) => part.type === "timeZoneName")?.value;
+  const match = name?.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+  if (!match) return 120;
+  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
+  return match[1] === "-" ? -minutes : minutes;
+}
+
+/** Midnight in Athens at the end of the given YYYY-MM-DD day, as an ISO instant. */
+export function athensEndOfDay(date: string): string | null {
+  const [year, month, day] = date.split("-").map(Number);
+  if (!year || !month || !day) return null;
+  const midnightUtc = Date.UTC(year, month - 1, day + 1);
+  // Athens changes clocks at 03:00/04:00, so midnight always has one clear offset.
+  const offset = athensOffsetMinutes(new Date(midnightUtc - 3 * 3600_000));
+  return new Date(midnightUtc - offset * 60_000).toISOString();
+}
+
 /** 0 Sunday … 6 Saturday, as in the weekly schedule. */
 export function weekday(date: string): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay();

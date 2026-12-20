@@ -81,7 +81,19 @@ SANITY_AUTH_TOKEN=... GITHUB_PAT=... npm run setup:sanity-webhook
 ```
 
 Webhook target: `https://api.github.com/repos/ampegos/siscomputer-site/dispatches`  
-Filter: `_type in ["post", "offer", "specialHours", "service"]` · Dataset: `production` · Trigger: create, update, delete · Drafts off
+Filter: `_type in ["post", "offer", "specialHours", "service", "shopSettings"]` · Dataset: `production` · Trigger: create, update, delete · Drafts off
+
+### Links from an article
+
+Two optional fields at the end of an article lead readers to the shop. **«Σχετική υπηρεσία»** (one of the pages of `src/data/service-pages.ts`) changes the help card under the article to that service, and lists the article on the service's page. **«Σχετική προσφορά»** shows the offer under the article only while it runs.
+
+### «Συμπλήρωσε με AI»
+
+In an article, the actions menu next to Publish has **«Συμπλήρωσε με AI»**. It fills only what is empty in the draft: the short description, the description of the photo (DeepSeek looks at the photo) and «Σχετική υπηρεσία». Offers have **«Περιγραφή φωτογραφίας με AI»**. Check the text, then Publish. Like the AI description below, they work only on the deployed site (`functions/api/describe.ts`).
+
+### Scheduling
+
+An article dated ahead stays off the site until the nightly rebuild of that day, shortly after midnight in Athens. Only the day counts, not the time.
 
 ## Offers
 
@@ -103,7 +115,13 @@ The button only works on the deployed site (`https://siscomputer.gr/studio`), or
 
 ## Holidays and announcements
 
-`/studio` → «Αργίες και έκτακτο ωράριο»: closed days, short days, or only an announcement, for one day or a range. After Publish the door sign, the hours list and the search-engine data follow it, and the site returns to the usual hours (`schedule` in `src/data/site.ts`) by itself. The optional message shows above the header of every page, from 7 days before unless another day is set. When two entries cover the same day, the one that starts later wins. Google Maps hours are changed separately, in the Google Business Profile.
+`/studio` → «Αργίες και έκτακτο ωράριο»: closed days, short days, or only an announcement, for one day or a range. After Publish the door sign, the hours list and the search-engine data follow it, and the site returns to the usual hours («Στοιχεία καταστήματος») by itself. The optional message shows above the header of every page, from 7 days before unless another day is set. When two entries cover the same day, the one that starts later wins. Google Maps hours are changed separately, in the Google Business Profile.
+
+## Shop details
+
+`/studio` → «Στοιχεία καταστήματος» is a single document with the shop's phone, email, usual hours and team. It opens with the values of `shopDefaults` in `src/data/site.ts`, which the site uses until it is published, and for any field left empty. The address, the name and the Facebook page stay in `src/data/site.ts`. Pages read it through `getShop()` in `src/sanity/shop.ts`.
+
+If the Sanity webhook is set, run `npm run setup:sanity-webhook` once more after adding a document type to its filter.
 
 ## Services
 
@@ -111,7 +129,7 @@ The button only works on the deployed site (`https://siscomputer.gr/studio`), or
 
 ## «Θέλουν προσοχή»
 
-Ready lists in the Studio: article drafts to check, offers that end within 7 days, have ended, miss a photo or description, or are sold out.
+Ready lists in the Studio: article drafts to check, articles dated ahead, without a photo or its description, or without a related service; offers that end within 7 days, have ended, miss a photo, its description or a text, or are sold out.
 
 ## Weekly blog drafts
 

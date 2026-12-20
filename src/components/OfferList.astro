@@ -3,8 +3,8 @@ import OfferTracking from "./OfferTracking.astro";
 import PostCover from "./PostCover.astro";
 import OfferPrice from "./OfferPrice.astro";
 import OfferDeadline from "./OfferDeadline.astro";
-import { phoneHref, site } from "../data/site";
 import type { Offer } from "../sanity/offers";
+import { getShop } from "../sanity/shop";
 
 interface Props {
   offers: Offer[];
@@ -25,6 +25,7 @@ const listLayout =
 /** Offers drawn as a full-width row, with the call button. */
 const isRow = (index: number) => listLayout === "rows" || (listLayout === "featured" && index === 0);
 const gridCount = listLayout === "featured" ? offers.length - 1 : offers.length;
+const shop = await getShop();
 ---
 
 <OfferTracking />
@@ -60,8 +61,8 @@ const gridCount = listLayout === "featured" ? offers.length - 1 : offers.length;
           {offer.description && <p class="offer-description">{offer.description}</p>}
           <OfferDeadline offer={offer} />
           {isRow(index) && (
-            <a class="offer-call" data-call-cta href={phoneHref}>
-              Κράτηση στο {site.phoneDisplay}
+            <a class="offer-call" data-call-cta href={shop.phoneHref}>
+              Κράτηση στο {shop.phoneDisplay}
             </a>
           )}
         </div>

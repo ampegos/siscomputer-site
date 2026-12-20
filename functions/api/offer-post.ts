@@ -16,6 +16,7 @@
 import { deepseekJson } from "../../server/deepseek";
 import { json, streamJson } from "../../server/http";
 import { sanityQuery } from "../../server/sanity";
+import { shopDefaults } from "../../src/data/site";
 
 type Env = { DEEPSEEK_API_KEY?: string; SANITY_TOKEN?: string; DEEPSEEK_MODEL?: string };
 type PagesContext = { request: Request; env: Env };
@@ -32,7 +33,6 @@ type Offer = {
 
 const NONCE_MAX_AGE_MS = 2 * 60 * 1000;
 const SITE = "https://siscomputer.gr";
-const PHONE = "23230 22560";
 
 const euro = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
 
@@ -51,7 +51,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   const nonce = typeof input.nonce === "string" ? input.nonce : "";
   if (!/^[\w-]{1,128}$/.test(id) || nonce.length < 16) return json({ error: "Άκυρο αίτημα." }, 400);
 
-  let found: { request?: { nonce?: string; at?: string }; offer?: Offer | null } | null;
+  let found: { request?: { nonce?: string; at?: string }; offer?: Offer | null; phone?: string | null } | null;
   try {
     found = await sanityQuery(
       env.SANITY_TOKEN,
@@ -59,7 +59,8 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
         "request": *[_id == $requestId][0]{ nonce, at },
         "offer": *[_type == "offer" && _id == $id][0]{
           title, "slug": slug.current, description, price, oldPrice, validUntil, note
-        }
+        },
+        "phone": *[_id == "shopSettings"][0].phone
       }`,
       { id, requestId: `promoRequest.${id}` },
     );
@@ -76,6 +77,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
     return json({ error: "Δημοσιεύστε πρώτα την προσφορά (με τίτλο, διεύθυνση και τιμή)." }, 400);
   }
 
+  const phone = found.phone || shopDefaults.phone;
   const link = `${SITE}/prosfores/${offer.slug}/?utm_source=facebook-post`;
 
   return streamJson(async () => {
@@ -90,7 +92,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       : [];
     if (!text) return { error: "Το DeepSeek δεν έγραψε κείμενο. Δοκιμάστε ξανά." };
     // Phone and link are added here, not by the model, so they are always right.
-    const post = [text, `Κράτηση στο ${PHONE} ή στο κατάστημα, Πλατεία Ελευθερίας 23.`, link, hashtags.join(" ")]
+    const post = [text, `Κράτηση στο ${phone} ή στο κατάστημα, Πλατεία Ελευθερίας 23.`, link, hashtags.join(" ")]
       .filter(Boolean)
       .join("\n\n");
     return { post, link };

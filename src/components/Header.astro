@@ -1,7 +1,9 @@
 ---
-import { isCurrent, nav, phoneHref, site } from "../data/site";
+import { isCurrent, nav, site } from "../data/site";
+import { getShop } from "../sanity/shop";
 
 const pathname = Astro.url.pathname;
+const shop = await getShop();
 ---
 
 <header class="site-header">
@@ -37,6 +39,6 @@ const pathname = Astro.url.pathname;
       </svg>
       <span class="sr-only">Facebook (ανοίγει σε νέα καρτέλα)</span>
     </a>
-    <a class="header-phone" href={phoneHref}>{site.phoneDisplay}</a>
+    <a class="header-phone" href={shop.phoneHref}>{shop.phoneDisplay}</a>
   </div>
 </header>

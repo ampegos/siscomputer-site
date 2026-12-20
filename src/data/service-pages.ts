@@ -130,7 +130,7 @@ export const servicePages: ServicePage[] = [
     teaser: "Γράμματα, συστημένα και δέματα, πληρωμή λογαριασμών, συντάξεις και επιταγές.",
     title: "Ταχυδρομείο Σιδηροκάστρου: διεύθυνση και τηλέφωνο",
     description:
-      "Το ταχυδρομείο Σιδηροκάστρου είναι μέσα στο SIScomputer, Πλατεία Ελευθερίας 23. Αποστολή και παραλαβή, πληρωμή λογαριασμών, συντάξεις. Τηλέφωνο 23230 22560.",
+      "Το ταχυδρομείο Σιδηροκάστρου είναι μέσα στο SIScomputer, Πλατεία Ελευθερίας 23. Αποστολή και παραλαβή, πληρωμή λογαριασμών, συντάξεις.",
     heading: "Ταχυδρομείο Σιδηροκάστρου",
     lede: "Το ταχυδρομείο λειτουργεί μέσα στο SIScomputer, στην Πλατεία Ελευθερίας 23.",
     sections: [
@@ -290,6 +290,8 @@ export const servicePages: ServicePage[] = [
 ];
 
 export const servicePagePath = (page: ServicePage) => `/ypiresies/${page.slug}/`;
+
+export const findServicePage = (slug: unknown) => servicePages.find((page) => page.slug === slug) ?? null;
 
 export const pagesOfService = (serviceId: string) => servicePages.filter((page) => page.serviceId === serviceId);
 

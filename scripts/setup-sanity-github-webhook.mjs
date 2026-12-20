@@ -1,6 +1,6 @@
 /**
  * Creates the Sanity → GitHub Actions webhook that rebuilds siscomputer.gr
- * when a published post, offer, special hours or service is created, updated, or deleted.
+ * when a published post, offer, special hours, service or shop details document is created, updated, or deleted.
  *
  * Required env:
  *   SANITY_AUTH_TOKEN  Personal or robot token that can manage project webhooks
@@ -61,7 +61,7 @@ const body = {
   apiVersion: "v2021-03-25",
   rule: {
     on: ["create", "update", "delete"],
-    filter: '_type in ["post", "offer", "specialHours", "service"]',
+    filter: '_type in ["post", "offer", "specialHours", "service", "shopSettings"]',
     projection: `{
   "event_type": "sanity-content-changed",
   "client_payload": {

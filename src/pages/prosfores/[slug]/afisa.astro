@@ -9,6 +9,7 @@ import PrintLayout from "../../../layouts/PrintLayout.astro";
 import OfferPrice from "../../../components/OfferPrice.astro";
 import { canonicalUrl, site } from "../../../data/site";
 import { formatOfferDate, getActiveOffers, type Offer } from "../../../sanity/offers";
+import { getShop } from "../../../sanity/shop";
 
 export async function getStaticPaths() {
   const offers = await getActiveOffers();
@@ -25,6 +26,7 @@ const qr = await QRCode.toString(target, { type: "svg", margin: 0, errorCorrecti
 const until = offer.validUntil
   ? `Ισχύει έως ${formatOfferDate(offer.validUntil)}`
   : (offer.note ?? "Έως εξαντλήσεως αποθέματος");
+const shop = await getShop();
 ---
 
 <PrintLayout title={`Αφίσα: ${offer.title}`}>
@@ -47,7 +49,7 @@ const until = offer.validUntil
       <div class="poster-qr" set:html={qr} aria-label="QR code για τη σελίδα της προσφοράς" role="img" />
       <div>
         <p class="poster-scan">Σκανάρετε για λεπτομέρειες</p>
-        <p class="poster-call">Κράτηση: {site.phoneDisplay}</p>
+        <p class="poster-call">Κράτηση: {shop.phoneDisplay}</p>
         <p>{site.street}, {site.locality}</p>
       </div>
     </footer>

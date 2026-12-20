@@ -956,6 +956,22 @@ main {
   margin-top: 1.1rem;
 }
 
+/* As wide as on the offers page: in the text column the price tag covers the copy. */
+.post-layout > .post-offer {
+  max-width: none;
+  margin-top: 0.75rem;
+}
+
+.post-offer > h2 {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.post-offer .offer-list {
+  margin-top: 0;
+}
+
 .post-share {
   max-width: 40rem;
   padding-top: 1.25rem;

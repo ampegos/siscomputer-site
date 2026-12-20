@@ -2,10 +2,16 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import DoorSign from "../components/DoorSign.astro";
 import Team from "../components/Team.astro";
-import { emailHref, mapsEmbedUrl, mapsUrl, pages, phoneHref, site } from "../data/site";
+import { mapsEmbedUrl, mapsUrl, pages, site } from "../data/site";
+import { rowTime } from "../lib/shop";
+import { getShop } from "../sanity/shop";
+
+const shop = await getShop();
+const [firstHours] = shop.schedule;
+const description = `${site.name}, ${site.street}, ${site.locality} ${site.postalCode}. Τηλέφωνο ${shop.phoneDisplay}, ${shop.email}. ${firstHours.label} ${rowTime(firstHours)}.`;
 ---
 
-<BaseLayout title={pages.contact.title} description={pages.contact.description} path="/epikoinonia/">
+<BaseLayout title={pages.contact.title} description={description} path="/epikoinonia/">
   <header class="page-hero">
     <div class="wrap">
       <h1>Επικοινωνία</h1>
@@ -23,9 +29,9 @@ import { emailHref, mapsEmbedUrl, mapsUrl, pages, phoneHref, site } from "../dat
         {site.street}<br />
         {site.locality} {site.postalCode}
       </address>
-      <a class="contact-phone" data-call-cta href={phoneHref}>{site.phoneDisplay}</a>
+      <a class="contact-phone" data-call-cta href={shop.phoneHref}>{shop.phoneDisplay}</a>
       <ul class="contact-links">
-        <li><a href={emailHref}>{site.email}</a></li>
+        <li><a href={shop.emailHref}>{shop.email}</a></li>
         <li>
           <a href={site.facebook} rel="noopener noreferrer" target="_blank">
             Facebook

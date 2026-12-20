@@ -5,18 +5,16 @@
  * product description for an offer with DeepSeek and returns it; the Studio
  * action saves it into the offer's draft for a person to check and publish.
  *
- * The DeepSeek key stays on the server. To stop strangers from spending it, the
- * Studio action first stores a random nonce in the offer's draft (only a
- * signed-in editor can do that) and sends it here; this function reads the
- * draft with a server token and answers only if the nonce matches and is fresh.
+ * The DeepSeek key stays on the server, and only a signed-in editor can ask:
+ * see server/aiRequest.ts.
  *
  * Env (Pages secrets): DEEPSEEK_API_KEY, SANITY_TOKEN (can read drafts),
  * optional DEEPSEEK_MODEL.
  */
 
+import { readAiRequest } from "../../server/aiRequest";
 import { deepseekJson } from "../../server/deepseek";
 import { json, streamJson } from "../../server/http";
-import { sanityQuery } from "../../server/sanity";
 
 type Env = {
   DEEPSEEK_API_KEY?: string;
@@ -27,10 +25,8 @@ type Env = {
 type PagesContext = { request: Request; env: Env };
 
 type OfferDoc = {
-  _id: string;
   title?: string;
   sourceUrl?: string;
-  aiRequest?: { nonce?: string; at?: string };
 };
 
 type Written = {
@@ -40,39 +36,11 @@ type Written = {
   idealFor?: string;
 };
 
-const NONCE_MAX_AGE_MS = 2 * 60 * 1000;
 const SOURCE_TEXT_LIMIT = 12_000;
 
 export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
-  if (!env.DEEPSEEK_API_KEY || !env.SANITY_TOKEN) {
-    return json({ error: "Η υπηρεσία δεν έχει ρυθμιστεί (λείπουν κλειδιά στο Cloudflare)." }, 500);
-  }
-
-  let input: { id?: unknown; nonce?: unknown };
-  try {
-    input = await request.json();
-  } catch {
-    return json({ error: "Άκυρο αίτημα." }, 400);
-  }
-  const id = typeof input.id === "string" ? input.id.replace(/^drafts\./, "") : "";
-  const nonce = typeof input.nonce === "string" ? input.nonce : "";
-  if (!/^[\w.-]{1,128}$/.test(id) || nonce.length < 16) return json({ error: "Άκυρο αίτημα." }, 400);
-
-  let docs: OfferDoc[];
-  try {
-    docs = await sanityQuery<OfferDoc[]>(
-      env.SANITY_TOKEN,
-      `*[_type == "offer" && _id in [$id, $draft]]{ _id, title, sourceUrl, aiRequest }`,
-      { id, draft: `drafts.${id}` },
-    );
-  } catch (error) {
-    return json({ error: `Δεν διαβάστηκε η προσφορά από τη Sanity (${(error as Error).message}).` }, 502);
-  }
-  const doc = docs?.find((item) => item.aiRequest?.nonce === nonce);
-  const requestedAt = doc?.aiRequest?.at ? Date.parse(doc.aiRequest.at) : NaN;
-  if (!doc || !(Date.now() - requestedAt < NONCE_MAX_AGE_MS)) {
-    return json({ error: "Το αίτημα δεν επιβεβαιώθηκε. Δοκιμάστε ξανά." }, 403);
-  }
+  const doc = await readAiRequest<OfferDoc>(request, env, ["offer"], "title, sourceUrl");
+  if (doc instanceof Response) return doc;
 
   const title = doc.title?.trim();
   if (!title) return json({ error: "Συμπληρώστε πρώτα το «Προϊόν ή υπηρεσία»." }, 400);

@@ -2,8 +2,11 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import FilmSheet from "../../components/FilmSheet.astro";
 import DoorSign from "../../components/DoorSign.astro";
+import PostList from "../../components/PostList.astro";
 import { servicePagePath, servicePages, type ServicePage } from "../../data/service-pages";
-import { canonicalUrl, mapsUrl, phoneHref, site } from "../../data/site";
+import { canonicalUrl, mapsUrl, site } from "../../data/site";
+import { getPostSummaries } from "../../sanity/posts";
+import { getShop } from "../../sanity/shop";
 
 export function getStaticPaths() {
   return servicePages.map((page) => ({ params: { slug: page.slug }, props: { page } }));
@@ -19,6 +22,7 @@ const path = servicePagePath(page);
 const others = servicePages
   .filter((item) => item !== page)
   .sort((a, b) => Number(b.serviceId === page.serviceId) - Number(a.serviceId === page.serviceId));
+const articles = (await getPostSummaries()).filter((post) => post.relatedService === page.slug).slice(0, 3);
 /** A paragraph that ends in «:» introduces the list, so it goes above it. */
 const leadsIn = (section: ServicePage["sections"][number]) => Boolean(section.paragraphs?.at(-1)?.endsWith(":"));
 const jsonLd = JSON.stringify({
@@ -42,6 +46,7 @@ const jsonLd = JSON.stringify({
     },
   ],
 }).replace(/</g, "\\u003c");
+const shop = await getShop();
 ---
 
 <BaseLayout title={page.title} description={page.description} path={path} extraJsonLd={jsonLd}>
@@ -52,7 +57,7 @@ const jsonLd = JSON.stringify({
         <h1 class="service-page-title">{page.heading}</h1>
         <p class="lede">{page.lede}</p>
         <div class="actions">
-          <a class="btn btn-primary" data-call-cta href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+          <a class="btn btn-primary" data-call-cta href={shop.phoneHref}>Καλέστε {shop.phoneDisplay}</a>
           <a class="btn btn-ghost" href={mapsUrl} rel="noopener noreferrer" target="_blank">
             Οδηγίες στον χάρτη
             <span class="sr-only">(ανοίγει σε νέα καρτέλα)</span>
@@ -95,7 +100,7 @@ const jsonLd = JSON.stringify({
         <h2 id="service-cta">{page.cta.heading}</h2>
         <p>{page.cta.text}</p>
         <div class="post-help-actions">
-          <a class="btn btn-primary" href={phoneHref}>Καλέστε {site.phoneDisplay}</a>
+          <a class="btn btn-primary" href={shop.phoneHref}>Καλέστε {shop.phoneDisplay}</a>
         </div>
       </aside>
 
@@ -112,4 +117,18 @@ const jsonLd = JSON.stringify({
     </div>
     <DoorSign />
   </div>
+
+  {
+    articles.length > 0 && (
+      <section class="page-section post-related" aria-labelledby="service-articles">
+        <div class="wrap">
+          <div class="section-title">
+            <h2 id="service-articles">Σχετικά άρθρα</h2>
+            <a href="/nea/">Όλα τα νέα</a>
+          </div>
+          <PostList posts={articles} />
+        </div>
+      </section>
+    )
+  }
 </BaseLayout>

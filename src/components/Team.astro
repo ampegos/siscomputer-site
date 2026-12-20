@@ -1,11 +1,12 @@
 ---
-import { team } from "../data/site";
+import { getShop } from "../sanity/shop";
 
 interface Props {
   heading?: string;
 }
 
 const { heading = "Η ομάδα" } = Astro.props;
+const { team } = await getShop();
 ---
 
 <section class="page-section" aria-labelledby="team-heading">
@@ -24,7 +25,7 @@ const { heading = "Η ομάδα" } = Astro.props;
               {member.name}
             </span>
             <span class="team-line-role">{member.blurb}</span>
-            <a class="team-line-phone" href={`tel:${member.phoneTel}`}>
+            <a class="team-line-phone" href={member.phoneHref}>
               {member.phoneDisplay}
             </a>
           </li>
