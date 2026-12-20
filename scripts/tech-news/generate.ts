@@ -1,15 +1,16 @@
 /**
- * Weekly blog articles → Sanity drafts. At most maxPerWeek (feeds.json) a week:
+ * The day's blog article → one Sanity draft, each day in another column:
  *
- * 1. The main article. It comes from the oldest unused «Σημείωση για άρθρο» in
- *    Studio (kind «Από τον πάγκο»). Without a note, from the best AI how-to or
- *    app story in the "tips" feeds («AI στην πράξη»).
- * 2. An AI news story from the "news" feeds («Τι αλλάζει»), when one scores high
- *    enough. Otherwise another how-to, on a different subject.
+ * - «Από τον πάγκο», from the oldest unused «Σημείωση για άρθρο» in Studio, when
+ *   there is one and the latest article was not from a note too.
+ * - Otherwise the column that has waited the longest (rotation.ts): «AI στην πράξη»
+ *   (feeds "tips"), «Συμβουλές» ("advice"), «Τι αλλάζει» ("news", about AI) or
+ *   «Τεχνολογία» ("tech", not about AI). When it has nothing good enough, the next
+ *   one, but never the column of the latest article.
  *
  * Stories are shortlisted from all the titles and then scored; nothing under
  * minScore is written. When a story cannot be read or written, the next in the
- * ranking takes its place.
+ * ranking takes its place. Some days can end without an article.
  *
  * An article from the feeds combines 2 to 4 sources: the chosen story and others
  * on the same subject, from any feed. A subject that only one source covers is
@@ -17,7 +18,7 @@
  * only on the note or on the sources' full texts. A second pass, the editor, checks it
  * against both and rewrites it. Nothing is published: a person reviews the draft
  * and publishes it in Studio. Everything saved is also kept in the
- * "techNews.log" document, for the weekly limit and so that a draft that was
+ * "techNews.log" document, for the order of the columns and so that a draft that was
  * deleted is not proposed again.
  *
  * Each article also gets a photo: the note's own, or a free one. Candidates come
@@ -35,8 +36,9 @@
  *   DEEPSEEK_MODEL      optional, default deepseek-flash
  *
  * Flags:
- *   --dry-run           print the articles instead of saving them; ignores the limit
- *   --ignore-limit      write even if this week's articles are already written
+ *   --dry-run           print the article instead of saving it; ignores the limit
+ *   --ignore-limit      write even if today's article is already written
+ *   --kind=<type>       only this type of story: tips, advice, news or tech
  */
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -45,23 +47,23 @@ import { deepseekJson } from "../../server/deepseek.ts";
 import { apiVersion, dataset, projectId } from "../../src/sanity/api.ts";
 import { greekSlug } from "../../src/sanity/slug.ts";
 import type { PostKind } from "../../src/sanity/kinds.ts";
+import { kinds, NOTE_KIND, planDay, storyTypes, writtenToday, type StoryType } from "./rotation.ts";
 
-type StoryType = "news" | "tips";
+type FeedType = StoryType | "extra";
 
 type Config = {
-  maxPerWeek: number;
   /** Lowest total score (out of 20) for a story to be written. */
   minScore: Record<StoryType, number>;
   maxAgeDays: Record<StoryType, number>;
   /** "extra" feeds never give a subject, only more sources for one. */
-  feeds: { type: StoryType | "extra"; name: string; url: string }[];
+  feeds: { type: FeedType | FeedType[]; name: string; url: string }[];
 };
 
 /** A «Σημείωση για άρθρο» of the shop. */
 type Note = { _id: string; happened: string; found?: string; advice: string; photo?: { asset?: unknown } };
 
 type Candidate = {
-  type: StoryType | "extra";
+  types: FeedType[];
   source: string;
   title: string;
   url: string;
@@ -98,6 +100,8 @@ type LoggedStory = {
   url: string;
   title: string;
   date: string;
+  /** Missing in entries from before the daily articles. */
+  kind?: PostKind;
   /** The other stories the article was written from. */
   alsoUsed?: string[];
 };
@@ -132,24 +136,22 @@ const providers = {
   pexels: { name: "Pexels", url: "https://www.pexels.com" },
 } as const;
 
-const kinds: Record<StoryType, PostKind> = { news: "ti-allazei", tips: "ai-stin-praxi" };
 const SHORTLIST_SIZE = 25;
-const CRITERIA = ["useful", "ai", "greece", "lasting"] as const;
+const CRITERIA = ["useful", "fit", "greece", "lasting"] as const;
 const MAX_SCORE = CRITERIA.length * 5;
 // Lowest "greece" score, whatever the total: the reader must be able to use it here.
 const MIN_GREECE = 3;
 // The dot in the id keeps the document out of the dataset's public reads.
 const LOG_ID = "techNews.log";
-const LOG_SIZE = 200;
+// About a year of daily articles.
+const LOG_SIZE = 400;
 const MIN_SOURCE_TEXT = 500;
 // An article from the feeds is never written from a single source.
 const MIN_SOURCES = 2;
 const MAX_SOURCES = 4;
 // How old the other sources may be: how-tos stay true for longer than news.
-const RELATED_DAYS: Record<StoryType, number> = { tips: 120, news: 30 };
+const RELATED_DAYS: Record<StoryType, number> = { tips: 120, advice: 120, news: 30, tech: 30 };
 const MIN_ARTICLE_WORDS = 200;
-// Six days and not seven, so that a run a few minutes early still counts as next week's.
-const LIMIT_DAYS = 6;
 // First-hand claims, which only a note can support.
 const CLAIMED_EXPERIENCE =
   /(μας|μου) έφερ|(μας|μου) ρώτησ|δοκιμάσαμε|πελάτ(ης|ισσα|ες) μας|στον πάγκο μας|(ήρθε|ήρθαν) στο κατάστημ/i;
@@ -159,12 +161,14 @@ const USER_AGENT = "Mozilla/5.0 (compatible; tech-news-bot/1.0)";
 
 const dryRun = process.argv.includes("--dry-run");
 const ignoreLimit = dryRun || process.argv.includes("--ignore-limit");
+const onlyType = process.argv.find((item) => item.startsWith("--kind="))?.slice("--kind=".length);
 const deepseekKey = process.env.DEEPSEEK_API_KEY;
 const sanityToken = process.env.SANITY_WRITE_TOKEN;
 const pixabayKey = process.env.PIXABAY_API_KEY;
 const pexelsKey = process.env.PEXELS_API_KEY;
 const model = process.env.DEEPSEEK_MODEL || "deepseek-flash";
 
+if (onlyType && !isStoryType(onlyType)) fail(`Unknown --kind: use one of ${storyTypes.join(", ")}.`);
 if (!deepseekKey) fail("Set DEEPSEEK_API_KEY.");
 if (!dryRun && !sanityToken) fail("Set SANITY_WRITE_TOKEN, or run with --dry-run.");
 if (!pixabayKey && !pexelsKey) {
@@ -204,6 +208,16 @@ const newsBrief = `Column «Τι αλλάζει»: explain ONE piece of AI news 
 If the sources do not say whether it is in Greece, state it clearly.
 You have no first-hand experience of it: never write that the shop tested it or that a customer asked.`;
 
+const adviceBrief = `Column «Συμβουλές»: help the reader with ONE everyday thing on their computer or phone, based on the sources together: a setting, a problem, a habit that keeps them safe. It is not about AI.
+Choose what helps an ordinary person most and leave the rest out. Say how they recognise the situation, then what to do.
+Give the steps as a numbered list where there are steps. Name menus and buttons as in the sources, with the Greek name only when you are sure of it. Say which version or device the steps are for, when the sources do.
+Where files could be lost, say first to keep a copy of them. Never suggest editing the registry, typing commands, turning off protection, opening a device or installing tools from unknown sites: there, say that it needs someone who knows.
+You have not tried it yourselves: never write that the shop tested it or that a customer asked.`;
+
+const techBrief = `Column «Τεχνολογία»: explain ONE piece of technology news that is not about AI to someone who has not heard of it: what happened, whom it concerns, and what they should do, even if that is nothing.
+If the sources do not say whether it is in Greece, state it clearly. Give prices only as the sources have them, with their country.
+You have no first-hand experience of it: never write that the shop tested it or that a customer asked.`;
+
 const combineBrief = `The material is several numbered sources on the same subject. Write ONE new article of our own from all of them:
 - Decide first what our reader needs to know, then take the facts for it from whichever source has them. Use at least two sources.
 - Do not follow the structure, order, headings, examples or title of any one source, and do not retell the sources one after the other.
@@ -218,11 +232,48 @@ The facts and the advice come ONLY from the note. Do not add events, people, dia
 The advice is the shop's opinion: keep it as it is, do not soften or extend it. Never include names or details that could identify a customer.
 If the note is short, write a short article.`;
 
+const briefs: Record<StoryType, string> = { tips: tipsBrief, advice: adviceBrief, news: newsBrief, tech: techBrief };
+
+const blog = "a Greek blog that explains technology and AI to everyday people who are not technical, run by a small computer shop";
+
+/** How the stories of each type are chosen: what is wanted, what "fit" scores, and an example of a reason. */
+const selection: Record<StoryType, { wanted: string; fit: string; example: string }> = {
+  tips: {
+    wanted: `You choose practical AI subjects for ${blog}.
+Wanted: articles that show one thing an ordinary person can do with AI (ChatGPT, Gemini, Copilot or another app, on a phone or computer): write a letter, understand a document, translate, find or fix a photo, plan something, set up or switch off an AI feature, protect their privacy.
+Not wanted: anything that is not mainly about AI, news, opinion pieces, deals, gadget reviews, company announcements without something to try, and anything for developers, businesses or marketers.`,
+    fit: "how much it is about AI that an ordinary person uses or meets",
+    example: "Δείχνει πώς γράφεται μια επίσημη επιστολή με το ChatGPT.",
+  },
+  advice: {
+    wanted: `You choose practical computer and phone advice for ${blog}.
+Wanted: articles that help an ordinary person with one thing on a Windows computer, a phone or the internet: a useful setting, free space, a slow computer, backups, updates, passwords, privacy, recognising a scam.
+Not wanted: anything mainly about AI, news, opinion pieces, personal stories, deals, product reviews and comparisons, games, Linux, self-hosting, smart homes, and anything that needs the registry, the command line, opening the device or an expert.`,
+    fit: "how much it concerns an ordinary user of a computer or phone, with steps they can follow on their own",
+    example: "Δείχνει πώς ελευθερώνεται χώρος στα Windows χωρίς άλλα προγράμματα.",
+  },
+  news: {
+    wanted: `You choose AI news for ${blog}.
+Wanted: something about AI that JUST HAPPENED and changes something for an ordinary person: a feature that arrived in an app they use, a change in price or privacy, a new kind of scam that uses AI.
+Not wanted: anything that is not about AI, how-tos and general advice, funding, lawsuits, company rivalries, politics, research papers, benchmarks, enterprise or developer products, and rumours.`,
+    fit: "how much it is about AI that an ordinary person uses or meets",
+    example: "Το Gemini απαντά πλέον δωρεάν και σε ερωτήσεις με φωνή.",
+  },
+  tech: {
+    wanted: `You choose technology news for ${blog}.
+Wanted: something that JUST HAPPENED and changes something for an ordinary person with a computer or phone: an update of Windows or Android with a problem or a useful change, the end of support for something many people have, a security flaw or data breach that concerns them, a change in an app everyone uses.
+Not wanted: anything mainly about AI, how-tos, deals, reviews, games, rumours and leaks, funding, lawsuits, politics, servers and enterprise products, and anything for developers.`,
+    fit: "how many ordinary people with a computer or phone it concerns, and not specialists or fans",
+    example: "Μια ενημέρωση των Windows δημιουργεί πρόβλημα σε πολλούς υπολογιστές.",
+  },
+};
+
 // 1. What is already written or was proposed before: source URLs, slugs, photos,
 // and recent titles. Also the oldest note that is complete and not used yet.
 const recentSince = new Date(Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000).toISOString();
 const existing = await sanityQuery<{
   urls: string[];
+  sourced: { url: string; kind: PostKind | null }[];
   slugs: string[];
   photos: string[];
   recent: string[];
@@ -230,6 +281,7 @@ const existing = await sanityQuery<{
   note: Note | null;
 }>(
   `{"urls": *[_type == "post" && defined(sourceUrl)].sourceUrl,
+    "sourced": *[_type == "post" && defined(sourceUrl)]{"url": sourceUrl, kind},
     "slugs": *[_type == "post" && defined(slug.current)].slug.current,
     "photos": *[_type == "sanity.imageAsset" && source.name in ["pixabay", "pexels"]]{
       "key": source.name + ":" + source.id
@@ -254,39 +306,40 @@ const avoidTitles = new Set([
 // Greek titles, so that the next article gets another form of title and opening.
 const recentTitles = existing.recent.slice(0, 6);
 
-// 2. The weekly limit.
-const limitSince = new Date(Date.now() - LIMIT_DAYS * 24 * 60 * 60 * 1000).toISOString();
-const thisWeek = log.filter((item) => item.date > limitSince).length;
-const allowed = ignoreLimit ? config.maxPerWeek : config.maxPerWeek - thisWeek;
-if (allowed <= 0) {
-  console.log(`This week already has ${thisWeek} articles (limit ${config.maxPerWeek}). Use --ignore-limit to write more.`);
+// 2. One article a day.
+if (!ignoreLimit && writtenToday(log)) {
+  console.log("Today's article is already written. Use --ignore-limit to write another.");
   process.exit(0);
 }
 
-const usedSources = new Set<string>();
-let written = 0;
+// 3. Today's column, and the ones to try after it.
+const kindByUrl = new Map(existing.sourced.flatMap((item) => (item.kind ? [[item.url, item.kind] as const] : [])));
+const plan = onlyType && isStoryType(onlyType)
+  ? { note: false, types: [onlyType] }
+  : planDay(log, Boolean(existing.note), kindByUrl);
+console.log(`Order for today: ${[...(plan.note ? ["note"] : []), ...plan.types].join(", ")}`);
+
 let errors = 0;
-
-// 3. The main article: the shop's note, else the best AI how-to.
-const fromNote = existing.note ? await writeFromNote(existing.note) : false;
-const collected = (await Promise.all(config.feeds.map(readFeed))).flat();
-if (collected.length === 0) {
-  errors += 1;
-  console.warn("No feed could be read.");
+let collected: Candidate[] = [];
+let written = plan.note && existing.note ? await writeFromNote(existing.note) : false;
+if (!written) {
+  collected = (await Promise.all(config.feeds.map(readFeed))).flat();
+  if (collected.length === 0) {
+    errors += 1;
+    console.warn("No feed could be read.");
+  }
+  for (const type of plan.types) {
+    written = await writeFromFeeds(type);
+    if (written) break;
+  }
 }
-const moreTips = fromNote || (await writeFromFeeds("tips"));
 
-// 4. The second article: AI news when something is worth it, else a how-to. When
-// no how-to was good enough for the main article, there is no point in looking again.
-if (written < allowed) await writeFromFeeds("news");
-if (written < allowed && moreTips) await writeFromFeeds("tips");
-
-if (written === 0 && errors > 0) fail("No article was written because of the errors above.");
-if (written === 0) console.log("\nNothing worth writing this time.");
-else console.log(dryRun ? "\nDry run: nothing was saved." : "\nDone. Review the drafts in Studio and publish.");
+if (!written && errors > 0) fail("No article was written because of the errors above.");
+if (!written) console.log("\nNothing worth writing today.");
+else console.log(dryRun ? "\nDry run: nothing was saved." : "\nDone. Review the draft in Studio and publish.");
 
 async function writeFromNote(note: Note): Promise<boolean> {
-  console.log("\nMain article: from the shop's note.");
+  console.log("\nFrom the shop's note.");
   const parts = [
     `Τι έγινε ή τι μας ρώτησαν: ${note.happened}`,
     note.found ? `Τι βρήκαμε ή τι απαντήσαμε: ${note.found}` : "",
@@ -294,7 +347,7 @@ async function writeFromNote(note: Note): Promise<boolean> {
   ];
   try {
     await createArticle({
-      kind: "apo-ton-pagko",
+      kind: NOTE_KIND,
       brief: noteBrief,
       material: parts.filter(Boolean).join("\n"),
       reason: "Από τη σημείωση του καταστήματος",
@@ -308,7 +361,6 @@ async function writeFromNote(note: Note): Promise<boolean> {
     console.warn(`The note could not be written and stays for the next run: ${(error as Error).message}`);
     return false;
   }
-  written += 1;
   return true;
 }
 
@@ -318,7 +370,7 @@ async function writeFromFeeds(type: StoryType): Promise<boolean> {
   const minScore = config.minScore[type];
   const seen = new Set<string>();
   const candidates = collected
-    .filter((item) => item.type === type && item.date.getTime() >= since)
+    .filter((item) => item.types.includes(type) && item.date.getTime() >= since)
     .filter((item) => {
       const url = normalizeUrl(item.url);
       if (usedUrls.has(url) || seen.has(url)) return false;
@@ -350,7 +402,6 @@ async function writeFromFeeds(type: StoryType): Promise<boolean> {
       console.log(`  Not for Greece (${greece}/5): "${story.title}", trying the next story.`);
       continue;
     }
-    if (usedSources.has(story.source)) continue;
     try {
       const sources = await gatherSources(story, RELATED_DAYS[type]);
       if (sources.length < MIN_SOURCES) {
@@ -360,7 +411,7 @@ async function writeFromFeeds(type: StoryType): Promise<boolean> {
       console.log(`  Sources: ${sources.map((item) => `${item.story.source} «${item.story.title}»`).join(" + ")}`);
       await createArticle({
         kind: kinds[type],
-        brief: `${type === "tips" ? tipsBrief : newsBrief}\n\n${combineBrief}`,
+        brief: `${briefs[type]}\n\n${combineBrief}`,
         material: sources
           .map(({ story: item, text: body }, index) =>
             `=== Source ${index + 1}: ${item.source}\nTitle: ${item.title}\nPublished: ${item.date.toISOString().slice(0, 10)}\n\n${body}`)
@@ -375,9 +426,6 @@ async function writeFromFeeds(type: StoryType): Promise<boolean> {
       console.warn(`Skipped "${story.title}": ${(error as Error).message}`);
       continue;
     }
-    usedSources.add(story.source);
-    avoidTitles.add(story.title);
-    written += 1;
     return true;
   }
   console.log(`${type}: nothing suitable with at least ${minScore}/${MAX_SCORE} and ${MIN_SOURCES} sources.`);
@@ -471,7 +519,7 @@ async function createArticle(job: Assignment): Promise<void> {
   // a note is marked as used only together with its article.
   const alsoUsed = job.sources.slice(1).map((item) => item.url);
   log = [
-    { _key: key(), url: job.logUrl, title: job.logTitle, date: now, ...(alsoUsed.length > 0 ? { alsoUsed } : {}) },
+    { _key: key(), url: job.logUrl, title: job.logTitle, date: now, kind: job.kind, ...(alsoUsed.length > 0 ? { alsoUsed } : {}) },
     ...log,
   ].slice(0, LOG_SIZE);
   await sanityMutate([
@@ -509,7 +557,7 @@ async function readFeed(feed: Config["feeds"][number]): Promise<Candidate[]> {
         const date = new Date(text(item.pubDate ?? item.published ?? item.updated ?? item["dc:date"]));
         if (!title || !url || Number.isNaN(date.getTime())) return null;
         return {
-          type: feed.type,
+          types: [feed.type].flat(),
           source: feed.name,
           title,
           url: url.trim(),
@@ -576,14 +624,7 @@ async function rankStories(type: StoryType, list: Candidate[], avoid: string[]):
   const avoidText = avoid.length > 0
     ? `\n\nAlready written or proposed recently (do NOT choose the same or a very similar topic):\n${avoid.map((title) => `- ${title}`).join("\n")}`
     : "";
-  const blog = "a Greek blog that explains AI to everyday people who are not technical, run by a small computer shop";
-  const wanted = type === "news"
-    ? `You choose AI news for ${blog}.
-Wanted: something about AI that JUST HAPPENED and changes something for an ordinary person: a feature that arrived in an app they use, a change in price or privacy, a new kind of scam that uses AI.
-Not wanted: anything that is not about AI, how-tos and general advice, funding, lawsuits, company rivalries, politics, research papers, benchmarks, enterprise or developer products, and rumours.`
-    : `You choose practical AI subjects for ${blog}.
-Wanted: articles that show one thing an ordinary person can do with AI (ChatGPT, Gemini, Copilot or another app, on a phone or computer): write a letter, understand a document, translate, find or fix a photo, plan something, set up or switch off an AI feature, protect their privacy.
-Not wanted: anything that is not mainly about AI, news, opinion pieces, deals, gadget reviews, company announcements without something to try, and anything for developers, businesses or marketers.`;
+  const { wanted, fit, example } = selection[type];
 
   let shortlist = list;
   if (list.length > SHORTLIST_SIZE) {
@@ -610,12 +651,12 @@ Reply only with JSON, for example: {"picks": [3, 17, 42]}`,
     `${wanted}
 Score EVERY story below from 0 to 5 on each of these:
 - "useful": how much it helps an ordinary person in daily life;
-- "ai": how much it is about AI that an ordinary person uses or meets;
+- "fit": ${fit};
 - "greece": whether it applies in Greece (app or feature available there, works in Greek or does not need to, not tied to US stores or laws); 0 or 1 when it is only for other countries or has not come to Europe, 3 when nothing suggests a limit by country;
 - "lasting": whether it will still be true and useful in two weeks.
-Be strict: 3 is average and 5 is rare. A story that is not wanted, or on the same topic as one already written, gets 0 in "useful" and "ai".
+Be strict: 3 is average and 5 is rare. A story that is not wanted, or on the same topic as one already written, gets 0 in "useful" and "fit".
 "reason" is one short sentence in Greek (max 120 characters) saying why it suits these readers or not.
-Reply only with JSON, for example: {"scores": [{"index": 0, "useful": 4, "ai": 5, "greece": 3, "lasting": 4, "reason": "Δείχνει πώς γράφεται μια επίσημη επιστολή με το ChatGPT."}]}`,
+Reply only with JSON, for example: {"scores": [{"index": 0, "useful": 4, "fit": 5, "greece": 3, "lasting": 4, "reason": "${example}"}]}`,
     `${details}${avoidText}`,
   );
 
@@ -1030,6 +1071,10 @@ function asArray<T>(value: T | T[] | undefined): T[] {
 
 function key(): string {
   return randomUUID().replace(/-/g, "").slice(0, 12);
+}
+
+function isStoryType(value: string): value is StoryType {
+  return (storyTypes as readonly string[]).includes(value);
 }
 
 function fail(message: string): never {

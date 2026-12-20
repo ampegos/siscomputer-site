@@ -131,15 +131,19 @@ If the Sanity webhook is set, run `npm run setup:sanity-webhook` once more after
 
 Ready lists in the Studio: article drafts to check, articles dated ahead, without a photo or its description, or without a related service; offers that end within 7 days, have ended, miss a photo, its description or a text, or are sold out.
 
-## Weekly blog drafts
+## Daily blog drafts
 
-The blog explains AI to people who are not technical. Every Monday the `Weekly tech news drafts` workflow writes **1–2 articles** and saves them in Sanity as **drafts**. Nothing is published: open `/studio`, read and fix the drafts, then press Publish. The site rebuilds as for any other post.
+The blog explains technology and AI to people who are not technical. Every morning the `Daily blog draft` workflow writes **one article** and saves it in Sanity as a **draft**, each day in another column. Nothing is published: open `/studio`, read and fix the draft, then press Publish. The site rebuilds as for any other post.
 
-| Column (kind) | Written from | When |
+| Column (kind) | Written from | Type in `feeds.json` |
 |---|---|---|
-| «Από τον πάγκο» | The oldest unused note in Studio → «Σημειώσεις για άρθρα» | Main article, when there is a note |
-| «AI στην πράξη» | The best AI how-to of the `tips` feeds | Main article, when there is no note. Also the second one, when no news scores high enough |
-| «Τι αλλάζει» | The best AI story of the `news` feeds | Second article, only with a high score |
+| «Από τον πάγκο» | The oldest unused note in Studio → «Σημειώσεις για άρθρα» | – |
+| «AI στην πράξη» | The best AI how-to | `tips` |
+| «Συμβουλές» | The best advice for computers and phones, not about AI | `advice` |
+| «Τι αλλάζει» | The best AI news | `news` |
+| «Τεχνολογία» | The best technology news, not about AI | `tech` |
+
+**Order** (`scripts/tech-news/rotation.ts`). A note goes first, unless the latest article was from a note too. Otherwise it is the turn of the column that has waited the longest. When it has nothing good enough, the next one is tried, but never the column of the latest article. A day when none has anything good ends without an article.
 
 **Notes.** A few lines on what happened or what a customer asked, what you found, and what you advise (required), with an optional photo. Notes have no Publish button: they stay drafts, which the public Sanity API does not show. Do not write customers' names or details. A used note is marked «Έγινε άρθρο».
 
@@ -147,15 +151,15 @@ The blog explains AI to people who are not technical. Every Monday the `Weekly t
 
 How it chooses and writes:
 
-- `maxPerWeek` (2) in `scripts/tech-news/feeds.json` limits the articles of a week, runs by hand included. Tick `ignore_limit` to go over it. A dry run ignores it.
-- DeepSeek reads the titles of all the stories of `maxAgeDays`, shortlists up to 25, and scores each from 0 to 5 on four things: useful in daily life, about AI people use, applies in Greece, still true in two weeks. Under `minScore` (15 of 20 for how-tos, 17 for news) nothing is written.
+- One article a day, by the date in Greece, runs by hand included. Tick `ignore_limit` to write another. A dry run ignores the limit.
+- DeepSeek reads the titles of all the stories of `maxAgeDays`, shortlists up to 25, and scores each from 0 to 5 on four things: useful in daily life, fits the column and ordinary people, applies in Greece, still true in two weeks. Under `minScore` (15 of 20 for `tips` and `advice`, 17 for `news` and `tech`) nothing is written.
 - An article from the feeds combines 2–4 sources: the chosen story and others on the same subject, each from another site. A subject that only one site covers is skipped. So is a feature that has not come to Greece yet, judged first from the title and then from the sources' texts. The sources used are linked at the end of the article.
 - It writes from the note or the sources' full texts, in the voice of `voice.md`, as a new article and not a translation. Then a second pass, the editor, removes what the material does not support and rewrites what breaks the guide. An article from the feeds that claims experience of the shop («δοκιμάσαμε», «μας έφεραν») is dropped.
 - When a source cannot be read, or the writing fails or is rejected, the next story takes its place. A note that fails stays for the next run. If errors leave the run with no article at all, the workflow fails.
 - The reason is in the draft's read-only field «Γιατί επιλέχθηκε (αυτόματο)», and the top 5 of each type in the workflow's log.
 - The photo: the note's own, or a stock one. DeepSeek suggests searches for what the photo should show, the script gathers candidates from Pixabay (and Pexels), and DeepSeek picks the one that fits and writes its Greek alt text from the photo's tags.
 
-To add a source, add `{ "type": "tips", "name": "...", "url": "<RSS URL>" }` to `feeds`. The type is `tips`, `news` or `extra`; an `extra` feed never gives a subject, only more sources for one.
+To add a source, add `{ "type": "tips", "name": "...", "url": "<RSS URL>" }` to `feeds`. The type is `tips`, `advice`, `news`, `tech` or `extra`, or a list like `["news", "tech"]`; an `extra` feed never gives a subject, only more sources for one.
 
 One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 
@@ -165,10 +169,10 @@ One-time setup, in GitHub → Settings → Secrets and variables → Actions:
 - Secret `PEXELS_API_KEY` (optional): a Pexels key, used when Pixabay has no key or finds nothing.
 - Variable `DEEPSEEK_MODEL` (optional): another DeepSeek model, default `deepseek-flash`.
 
-A story is never written twice: each draft from the feeds keeps its main source in the read-only field «Πηγή (αυτόματο)», and the last 200 stories are also kept in the private Sanity document `techNews.log`, so a draft you delete is not proposed again.
+A story is never written twice: each draft from the feeds keeps its main source in the read-only field «Πηγή (αυτόματο)», and the last 400 stories are also kept in the private Sanity document `techNews.log`, so a draft you delete is not proposed again.
 
-Run it by hand from Actions → Weekly tech news drafts → Run workflow (tick the box for a dry run), or locally:
+Run it by hand from Actions → Daily blog draft → Run workflow (tick the box for a dry run, or choose a column), or locally:
 
 ```bash
-DEEPSEEK_API_KEY=... npm run tech-news -- --dry-run
+DEEPSEEK_API_KEY=... npm run tech-news -- --dry-run --kind=advice
 ```
