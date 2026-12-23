@@ -8,6 +8,7 @@ import { renewOfferAction } from "./src/sanity/actions/renewOffer";
 import { soldOutAction } from "./src/sanity/actions/soldOut";
 import { dataset, projectId } from "./src/sanity/api";
 import { articleNoteType } from "./src/sanity/schemaTypes/articleNote";
+import { articleTopicType } from "./src/sanity/schemaTypes/articleTopic";
 import { offerType } from "./src/sanity/schemaTypes/offer";
 import { offerStatsType } from "./src/sanity/schemaTypes/offerStats";
 import { postType } from "./src/sanity/schemaTypes/post";
@@ -23,7 +24,7 @@ export default defineConfig({
   dataset,
   plugins: [structureTool({ structure })],
   schema: {
-    types: [postType, articleNoteType, offerType, offerStatsType, specialHoursType, serviceType, shopSettingsType],
+    types: [postType, articleNoteType, articleTopicType, offerType, offerStatsType, specialHoursType, serviceType, shopSettingsType],
     templates: (previous) => [
       ...previous,
       {
@@ -53,8 +54,8 @@ export default defineConfig({
       if (context.schemaType === "service") {
         return previous.filter((item) => item.action !== "delete" && item.action !== "duplicate");
       }
-      // Published documents are public; notes are for the shop only.
-      if (context.schemaType === "articleNote") return previous.filter((item) => item.action !== "publish");
+      // Published documents are public; notes and topics are for the shop only.
+      if (context.schemaType === "articleNote" || context.schemaType === "articleTopic") return previous.filter((item) => item.action !== "publish");
       return previous;
     },
   },

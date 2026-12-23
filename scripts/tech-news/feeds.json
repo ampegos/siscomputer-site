@@ -41,6 +41,13 @@
     { "type": "tech", "name": "Android Authority", "url": "https://www.androidauthority.com/feed/" },
     { "type": "tech", "name": "9to5Google", "url": "https://9to5google.com/feed/" },
 
+    { "type": "advice", "name": "PCsteps", "url": "https://www.pcsteps.gr/feed/" },
+    { "type": "advice", "name": "texnologia.net", "url": "https://www.texnologia.net/feed/" },
+    { "type": "tech", "name": "SecNews", "url": "https://www.secnews.gr/feed/" },
+    { "type": "tech", "name": "Techblog.gr", "url": "https://www.techblog.gr/feed/" },
+    { "type": "tech", "name": "Techmaniacs", "url": "https://www.techmaniacs.gr/feed/" },
+    { "type": "tech", "name": "myphone.gr", "url": "https://www.myphone.gr/feed/" },
+
     { "type": "extra", "name": "9to5Google", "url": "https://9to5google.com/guides/gemini/feed/" },
     { "type": "extra", "name": "9to5Google", "url": "https://9to5google.com/guides/google-search/feed/" },
     { "type": "extra", "name": "Android Central", "url": "https://www.androidcentral.com/feeds/tag/ai" },
