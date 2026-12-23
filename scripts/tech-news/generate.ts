@@ -153,7 +153,7 @@ const MIN_SOURCES = 2;
 const MAX_SOURCES = 4;
 // How old the other sources may be: how-tos stay true for longer than news.
 const RELATED_DAYS: Record<StoryType, number> = { tips: 120, advice: 120, news: 30, tech: 30 };
-const MIN_ARTICLE_WORDS = 200;
+const MIN_ARTICLE_WORDS = 180;
 // First-hand claims, which only a note can support.
 const CLAIMED_EXPERIENCE =
   /(μας|μου) έφερ|(μας|μου) ρώτησ|δοκιμάσαμε|πελάτ(ης|ισσα|ες) μας|στον πάγκο μας|(ήρθε|ήρθαν) στο κατάστημ/i;
@@ -207,7 +207,7 @@ Where it helps, include an example of what to type, in Greek. Say what can go wr
 You have not tried it yourselves: never write that the shop tested it or that a customer asked.`;
 
 const newsBrief = `Column «Τι αλλάζει»: explain ONE piece of AI news to someone who has not heard of it: what happened, what changes for them, and what they should do, even if that is nothing.
-If the sources do not say whether it is in Greece, state it clearly.
+Mention Greece or other countries only when the sources limit it by country.
 You have no first-hand experience of it: never write that the shop tested it or that a customer asked.`;
 
 const adviceBrief = `Column «Συμβουλές»: help the reader with ONE everyday thing on their computer or phone, based on the sources together: a setting, a problem, a habit that keeps them safe. It is not about AI.
@@ -217,7 +217,7 @@ Where files could be lost, say first to keep a copy of them. Never suggest editi
 You have not tried it yourselves: never write that the shop tested it or that a customer asked.`;
 
 const techBrief = `Column «Τεχνολογία»: explain ONE piece of technology news that is not about AI to someone who has not heard of it: what happened, whom it concerns, and what they should do, even if that is nothing.
-If the sources do not say whether it is in Greece, state it clearly. Give prices only as the sources have them, with their country.
+Mention Greece or other countries only when the sources limit it by country. Give prices only as the sources have them, with their country.
 You have no first-hand experience of it: never write that the shop tested it or that a customer asked.`;
 
 const combineBrief = `The material is several numbered sources on the same subject. Write ONE new article of our own from all of them:
@@ -225,7 +225,8 @@ const combineBrief = `The material is several numbered sources on the same subje
 - Do not follow the structure, order, headings, examples or title of any one source, and do not retell the sources one after the other.
 - Say every fact once, in our own words. Never translate or closely paraphrase a sentence.
 - When sources disagree, trust the maker of the product for what it does and the newest one for what is current, or say that it is not clear.
-- A writer's personal test or opinion is theirs: leave it out, or say that a reviewer found it.`;
+- A writer's personal test or opinion is theirs: leave it out, or say that a reviewer found it.
+- Write as people who know the subject, not as a summary of articles. Name a source in the text only for an opinion, a doubtful claim or a number.`;
 
 const greeceRule = `The subject must be of use in Greece today. It is NOT when the sources say that the feature, app or product is not available in Greece or in Europe, or when they name the only countries or regions that have it and Greece is not covered. It is of use when it is available worldwide, when the sources do not mention limits by country, or when it concerns readers here anyway, like a scam that can reach them.`;
 
@@ -678,7 +679,7 @@ ${voice}
 
 ${job.brief}
 
-Length 400–700 words, or less when the material is short; never pad. Let the subject decide the structure.
+Length 300–450 words, or less when the material is short; never pad. Leave out details the reader does not need to act or understand: plans, shortcuts, amounts, dates and history only when they matter. Let the subject decide the structure, the opening and the ending.
 State as fact only what the material says. Do not translate it sentence by sentence and do not copy its wording. Do not add source lines or source numbers; they are added automatically.${combined ? `
 
 Before writing, check this. ${greeceRule}
@@ -703,9 +704,9 @@ ${job.brief}
 Rewrite the article so that it is ready to publish:
 1. Remove or correct every fact, step, number, name or experience that the material does not support.
 2. Fix everything that breaks the voice guide, the title and the summary included. The reader is always addressed in the plural.
-3. Cut repetition, filler, company enthusiasm and sentences that say nothing. It should sound like a calm person talking, not like a template or a translation.
+3. Cut repetition, filler, company enthusiasm and sentences that say nothing, and everything that is not about the one idea of the title. Keep it within 300–450 words: shorten rather than add. It should sound like a calm person talking, not like a template or a translation.
 4. Correct the Greek: grammar, accents, words that do not exist, phrases that are literal translations from English.
-5. The ending takes a clear position.${combined ? `
+5. The ending gives our position in our own words; it does not have to be «αξίζει για… / δεν αξίζει για…». Do not add «σύμφωνα με», «κατά την» or «οι πηγές δεν αναφέρουν» where the voice guide does not need them: being correct means leaving out what the material does not support, not naming a source in every sentence.${combined ? `
 6. It must read as our own article and not as a translation or summary of one source. Where it follows one source's structure or wording, restructure and rewrite it, and add what the other sources know.` : ""}
 Keep what is already good. Keep "imageQueries".
 Also add "publishable": false if the material is too thin, or not suited to the brief, for a good article; otherwise true. Add "notes": one sentence in Greek on what you changed.${combined ? ` Add "sourcesUsed": the numbers of the sources that facts of your final article come from, for example [1, 3].` : ""}
