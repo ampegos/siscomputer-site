@@ -43,7 +43,6 @@
 
     { "type": "advice", "name": "PCsteps", "url": "https://www.pcsteps.gr/feed/" },
     { "type": "advice", "name": "texnologia.net", "url": "https://www.texnologia.net/feed/" },
-    { "type": ["advice", "tech"], "name": "CyberAlert", "url": "https://www.cyberalert.gr/feed/" },
     { "type": "tech", "name": "SecNews", "url": "https://www.secnews.gr/feed/" },
     { "type": "tech", "name": "Techblog.gr", "url": "https://www.techblog.gr/feed/" },
     { "type": "tech", "name": "Techmaniacs", "url": "https://www.techmaniacs.gr/feed/" },
