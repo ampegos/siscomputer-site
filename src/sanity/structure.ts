@@ -118,6 +118,7 @@ export const structure: StructureResolver = (S) =>
       S.divider(),
       S.documentTypeListItem("post").title("Νέα και ανακοινώσεις"),
       S.documentTypeListItem("articleNote").title("Σημειώσεις για άρθρα"),
+      S.documentTypeListItem("articleTopic").title("Θέματα για άρθρα"),
       S.documentTypeListItem("offer").title("Προσφορές"),
       S.documentTypeListItem("specialHours").title("Αργίες και έκτακτο ωράριο"),
       S.listItem().id("services").title("Υπηρεσίες και τιμές").child(serviceList(S)),

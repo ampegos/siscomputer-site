@@ -1,0 +1,22 @@
+[
+  { "title": "Ο υπολογιστής άργησε: τι ελέγχουμε πρώτα", "column": "symvoules" },
+  { "title": "Backup των φωτογραφιών από το κινητό", "column": "symvoules" },
+  { "title": "Νέο κινητό: πώς περνάμε επαφές, φωτογραφίες και εφαρμογές", "column": "symvoules", "months": [12, 1] },
+  { "title": "Πώς διαλέγουμε laptop για το σπίτι ή το σχολείο", "column": "symvoules", "months": [8, 9] },
+  { "title": "Ψεύτικα SMS από «ΕΛΤΑ», τράπεζα και courier: πώς τα καταλαβαίνουμε", "column": "symvoules" },
+  { "title": "Γέμισε ο δίσκος στα Windows: τι σβήνουμε με ασφάλεια", "column": "symvoules" },
+  { "title": "Γιατί δεν αναβάλλουμε τις ενημερώσεις", "column": "symvoules" },
+  { "title": "Κωδικοί και επαλήθευση δύο βημάτων, χωρίς να τα ξεχνάμε", "column": "symvoules" },
+  { "title": "Αργό Wi-Fi στο σπίτι: τι φταίει συνήθως", "column": "symvoules" },
+  { "title": "Μπαταρία κινητού: τι βοηθά πραγματικά", "column": "symvoules" },
+  { "title": "Αρκεί το Windows Defender;", "column": "symvoules" },
+  { "title": "Χυμένο υγρό στο laptop: τι κάνουμε αμέσως", "column": "symvoules" },
+  { "title": "Το πρώτο κινητό του παιδιού: ρυθμίσεις πριν το δώσουμε", "column": "symvoules", "months": [12] },
+  { "title": "Ο εκτυπωτής δεν τυπώνει: τα πρώτα βήματα", "column": "symvoules" },
+  { "title": "Χαμένο ή κλεμμένο κινητό: τι κάνουμε την πρώτη ώρα", "column": "symvoules" },
+  { "title": "Windows 10 χωρίς ενημερώσεις: τι σημαίνει για εμάς", "column": "symvoules" },
+  { "title": "Μια αίτηση ή επιστολή με το ChatGPT, χωρίς να δώσουμε προσωπικά στοιχεία", "column": "ai-stin-praxi" },
+  { "title": "Μετάφραση εγγράφου ή πινακίδας με την κάμερα του κινητού", "column": "ai-stin-praxi" },
+  { "title": "Περίληψη ενός μεγάλου PDF, και τι να μην εμπιστευτούμε", "column": "ai-stin-praxi" },
+  { "title": "Ψεύτικες φωνές και βίντεο: πώς προστατεύουμε την οικογένεια", "column": "ai-stin-praxi" }
+]

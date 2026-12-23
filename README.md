@@ -138,12 +138,15 @@ The blog explains technology and AI to people who are not technical. Every morni
 | Column (kind) | Written from | Type in `feeds.json` |
 |---|---|---|
 | «Από τον πάγκο» | The oldest unused note in Studio → «Σημειώσεις για άρθρα» | – |
+| «Συμβουλές», «AI στην πράξη» | First the shop's topics in Studio → «Θέματα για άρθρα», then the feeds | – |
 | «AI στην πράξη» | The best AI how-to | `tips` |
 | «Συμβουλές» | The best advice for computers and phones, not about AI | `advice` |
 | «Τι αλλάζει» | The best AI news | `news` |
 | «Τεχνολογία» | The best technology news, not about AI | `tech` |
 
 **Order** (`scripts/tech-news/rotation.ts`). A note goes first, unless the latest article was from a note too. Otherwise it is the turn of the column that has waited the longest. When it has nothing good enough, the next one is tried, but never the column of the latest article. A day when none has anything good ends without an article.
+
+**Topics.** A subject customers ask about, its column, optionally what you tell them («Τι λέμε στους πελάτες») and the months it is for. In their column, topics come before the feeds: this month's first, then the oldest. A topic with your lines is written from them and from any sources found in the feeds, even with none; a topic without lines waits until two sources are found. Up to 3 topics are tried per run. Topics have no Publish button, like notes. The first run adds 20 starting topics from `scripts/tech-news/topics.json` once; edit or delete them freely.
 
 **Notes.** A few lines on what happened or what a customer asked, what you found, and what you advise (required), with an optional photo. Notes have no Publish button: they stay drafts, which the public Sanity API does not show. Do not write customers' names or details. A used note is marked «Έγινε άρθρο».
 
@@ -152,6 +155,7 @@ The blog explains technology and AI to people who are not technical. Every morni
 How it chooses and writes:
 
 - One article a day, by the date in Greece, runs by hand included. Tick `ignore_limit` to write another. A dry run ignores the limit.
+- Scoring favours Windows, Android and iPhone or iPad, the month in Greece, and how-tos over first-person pieces. Greek sources are in the feeds too; nothing of their wording may stay in an article.
 - DeepSeek reads the titles of all the stories of `maxAgeDays`, shortlists up to 25, and scores each from 0 to 5 on four things: useful in daily life, fits the column and ordinary people, applies in Greece, still true in two weeks. Under `minScore` (15 of 20 for `tips` and `advice`, 16 for `news`, 17 for `tech`) nothing is written.
 - An article from the feeds combines 2–4 sources: the chosen story and others on the same subject, each from another site. A subject that only one site covers is skipped. So is a feature that has not come to Greece yet, judged first from the title and then from the sources' texts. The sources used are linked at the end of the article.
 - It writes from the note or the sources' full texts, in the voice of `voice.md`, as a new article and not a translation. Then a second pass, the editor, removes what the material does not support and rewrites what breaks the guide. An article from the feeds that claims experience of the shop («δοκιμάσαμε», «μας έφεραν») is dropped.

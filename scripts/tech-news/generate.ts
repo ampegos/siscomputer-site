@@ -48,6 +48,7 @@ import { apiVersion, dataset, projectId } from "../../src/sanity/api.ts";
 import { greekSlug } from "../../src/sanity/slug.ts";
 import type { PostKind } from "../../src/sanity/kinds.ts";
 import { createMeter } from "./cost.ts";
+import { athensMonth, topicsInOrder, uniqueTopics, type Topic } from "./topics.ts";
 import { relatedList, relatedPicks, relatedQuestion, relatedSystem } from "./related.ts";
 import { kinds, NOTE_KIND, planDay, storyTypes, writtenToday, type StoryType } from "./rotation.ts";
 
@@ -94,6 +95,12 @@ type Assignment = {
   /** The stories the material comes from, the chosen one first. Empty for a note. */
   sources: Candidate[];
   note?: Note;
+  /** A «Θέμα για άρθρο» of the shop, marked as used with the article. */
+  topic?: Topic;
+  /** The shop's own words in the material, which may claim experience. */
+  ownWords?: string;
+  /** Sources the final article must use; MIN_SOURCES unless set. */
+  minSources?: number;
 };
 
 /** A story already saved as a draft, kept even if the draft is deleted. */
@@ -150,6 +157,8 @@ const LOG_SIZE = 400;
 const MIN_SOURCE_TEXT = 500;
 // An article from the feeds is never written from a single source.
 const MIN_SOURCES = 2;
+// Topics of the shop tried in one column per run, so that a run stays cheap.
+const MAX_TOPIC_TRIES = 3;
 const MAX_SOURCES = 4;
 // How old the other sources may be: how-tos stay true for longer than news.
 const RELATED_DAYS: Record<StoryType, number> = { tips: 120, advice: 120, news: 30, tech: 30 };
@@ -220,10 +229,27 @@ const techBrief = `Column «Τεχνολογία»: explain ONE piece of technol
 Mention Greece or other countries only when the sources limit it by country. Give prices only as the sources have them, with their country.
 You have no first-hand experience of it: never write that the shop tested it or that a customer asked.`;
 
+/** For a «Θέμα για άρθρο»: the shop chose the subject, and may have said what it advises. */
+function topicBrief(title: string, own: boolean, sources: number): string {
+  return [
+    `The shop chose this subject: «${title}». Write about exactly this, for our readers in Greece.`,
+    own
+      ? "The material starts with the shop's own view. It is our advice: keep it as it is, do not soften or extend it, and build the article around it. It tells of no events: do not write that a customer came or that we tested something, unless it says so."
+      : "",
+    own && sources === 0
+      ? "There are no other sources: state as fact only what the shop's view says. You may explain in simple words what a term means, but add no steps, settings, numbers, menus or product names that it does not give. A short article is fine."
+      : "",
+    own && sources > 0 ? "Take facts and steps from the sources; where they disagree with the shop's view, follow the shop's view." : "",
+    own && sources === 1 ? "Here one source is enough: the rule below to use at least two sources does not apply." : "",
+  ].filter(Boolean).join("\n");
+}
+
+const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 const combineBrief = `The material is several numbered sources on the same subject. Write ONE new article of our own from all of them:
 - Decide first what our reader needs to know, then take the facts for it from whichever source has them. Use at least two sources.
 - Do not follow the structure, order, headings, examples or title of any one source, and do not retell the sources one after the other.
-- Say every fact once, in our own words. Never translate or closely paraphrase a sentence.
+- Say every fact once, in our own words. Never translate or closely paraphrase a sentence. Some sources are in Greek: reuse none of their sentences or phrases, write everything anew.
 - When sources disagree, trust the maker of the product for what it does and the newest one for what is current, or say that it is not clear.
 - A writer's personal test or opinion is theirs: leave it out, or say that a reviewer found it.
 - Write as people who know the subject, not as a summary of articles. Name a source in the text only for an opinion, a doubtful claim or a number.`;
@@ -282,6 +308,8 @@ const existing = await sanityQuery<{
   recent: string[];
   log: LoggedStory[] | null;
   note: Note | null;
+  topics: Topic[] | null;
+  topicsSeeded: boolean | null;
 }>(
   `{"urls": *[_type == "post" && defined(sourceUrl)].sourceUrl,
     "sourced": *[_type == "post" && defined(sourceUrl)]{"url": sourceUrl, kind},
@@ -292,10 +320,30 @@ const existing = await sanityQuery<{
     "recent": *[_type == "post" && kind in ["ai-stin-praxi", "apo-ton-pagko", "ti-allazei", "technologia", "symvoules"] && publishedAt > "${recentSince}"]
       | order(publishedAt desc).title,
     "log": *[_id == "${LOG_ID}"][0].stories,
+    "topicsSeeded": *[_id == "${LOG_ID}"][0].topicsSeeded,
+    "topics": *[_type == "articleTopic" && !defined(usedAt) && defined(column) && length(title) > 5]{
+      _id, _createdAt, title, column, points, months},
     "note": *[_type == "articleNote" && !defined(usedAt) && length(happened) > 10 && length(advice) > 10]
       | order(_createdAt asc)[0]{_id, happened, found, advice, photo}}`,
 );
 let log = existing.log ?? [];
+
+// The starting topics go into Studio once. Deleted ones do not come back.
+let topics = uniqueTopics(existing.topics ?? []);
+if (!existing.topicsSeeded) {
+  const seed = JSON.parse(await readFile(new URL("./topics.json", import.meta.url), "utf8")) as Omit<Topic, "_id" | "_createdAt">[];
+  const seeded = seed.map((item, index) => ({ _id: `drafts.topic-${String(index + 1).padStart(2, "0")}`, _type: "articleTopic", ...item }));
+  if (!dryRun) {
+    await sanityMutate([
+      ...seeded.map((doc) => ({ createIfNotExists: doc })),
+      { createIfNotExists: { _id: LOG_ID, _type: "techNewsLog", stories: [] } },
+      { patch: { id: LOG_ID, set: { topicsSeeded: true } } },
+    ]);
+    console.log(`Added ${seeded.length} starting topics to Studio → «Θέματα για άρθρα».`);
+  }
+  const createdAt = new Date().toISOString();
+  topics = uniqueTopics([...topics, ...seeded.map((item) => ({ ...item, _createdAt: createdAt }))]);
+}
 const usedUrls = new Set(
   [...existing.urls, ...log.flatMap((item) => [item.url, ...(item.alsoUsed ?? [])])].map(normalizeUrl),
 );
@@ -335,7 +383,7 @@ if (!written) {
     console.warn("No feed could be read.");
   }
   for (const type of plan.types) {
-    written = await writeFromFeeds(type);
+    written = (await writeFromTopics(type)) || (await writeFromFeeds(type));
     if (written) break;
   }
 }
@@ -369,6 +417,60 @@ async function writeFromNote(note: Note): Promise<boolean> {
     return false;
   }
   return true;
+}
+
+/**
+ * Writes the next «Θέμα για άρθρο» of the shop in the type's column. With the
+ * shop's own lines it is written even without sources; without them it needs
+ * MIN_SOURCES, like a story of the feeds. Returns whether it wrote one.
+ */
+async function writeFromTopics(type: StoryType): Promise<boolean> {
+  const queue = topicsInOrder(topics, kinds[type], athensMonth()).slice(0, MAX_TOPIC_TRIES);
+  if (queue.length === 0) return false;
+  console.log(`\n${type}: topics of the shop first.`);
+  for (const topic of queue) {
+    const own = topic.points?.trim() ?? "";
+    const story: Candidate = {
+      types: [type],
+      source: "SIScomputer",
+      title: topic.title,
+      url: `topic:${topic._id}`,
+      summary: own || topic.title,
+      content: "",
+      date: new Date(startedAt),
+    };
+    try {
+      const related = await relatedTexts(story, RELATED_DAYS[type], MAX_SOURCES);
+      if (!own && related.length < MIN_SOURCES) {
+        console.log(`  «${topic.title}»: ${related.length} sources and no lines of the shop, it waits.`);
+        continue;
+      }
+      console.log(`  «${topic.title}»: ${own ? "the shop's lines" : "no lines of the shop"}${related.length ? ` + ${related.map((item) => item.story.source).join(" + ")}` : ", no sources"}`);
+      await createArticle({
+        kind: kinds[type],
+        brief: [briefs[type], topicBrief(topic.title, Boolean(own), related.length), related.length > 0 ? combineBrief : ""].filter(Boolean).join("\n\n"),
+        material: [
+          own ? `=== The shop's own view\n${own}` : "",
+          ...related.map(({ story: item, text: body }, index) =>
+            `=== Source ${index + 1}: ${item.source}\nTitle: ${item.title}\nPublished: ${item.date.toISOString().slice(0, 10)}\n\n${body}`),
+        ].filter(Boolean).join("\n\n"),
+        reason: `Θέμα του καταστήματος · ${own ? "με τις γραμμές σας" : "χωρίς δικές σας γραμμές"} · ${related.length} πηγές`,
+        logUrl: `topic:${topic._id}`,
+        logTitle: topic.title,
+        sources: related.map((item) => item.story),
+        topic,
+        ownWords: own,
+        minSources: own ? 0 : MIN_SOURCES,
+      });
+    } catch (error) {
+      if (!(error instanceof NotSuitable)) errors += 1;
+      console.warn(`  Skipped «${topic.title}», it stays for later: ${(error as Error).message}`);
+      continue;
+    }
+    topics = topics.filter((item) => item._id !== topic._id);
+    return true;
+  }
+  return false;
 }
 
 /** Writes the best story of the type, if one reaches the minimum score. Returns whether it did. */
@@ -441,10 +543,16 @@ async function writeFromFeeds(type: StoryType): Promise<boolean> {
 
 /** The story and others on the same subject, each from another site, with their full texts. */
 async function gatherSources(story: Candidate, maxAgeDays: number): Promise<{ story: Candidate; text: string }[]> {
-  const gathered = [{ story, text: await readSourceText(story) }];
+  const main = { story, text: await readSourceText(story) };
+  return [main, ...(await relatedTexts(story, maxAgeDays, MAX_SOURCES - 1))];
+}
+
+/** Up to `limit` other stories on the story's subject, each from another site, with their texts. */
+async function relatedTexts(story: Candidate, maxAgeDays: number, limit: number): Promise<{ story: Candidate; text: string }[]> {
+  const gathered: { story: Candidate; text: string }[] = [];
   for (const related of await findRelated(story, maxAgeDays)) {
-    if (gathered.length >= MAX_SOURCES) break;
-    if (gathered.some((item) => item.story.source === related.source)) continue;
+    if (gathered.length >= limit) break;
+    if (related.source === story.source || gathered.some((item) => item.story.source === related.source)) continue;
     try {
       gathered.push({ story: related, text: await readSourceText(related) });
     } catch (error) {
@@ -514,8 +622,9 @@ async function createArticle(job: Assignment): Promise<void> {
   ].slice(0, LOG_SIZE);
   await sanityMutate([
     { createIfNotExists: doc },
-    { createOrReplace: { _id: LOG_ID, _type: "techNewsLog", stories: log } },
+    { createOrReplace: { _id: LOG_ID, _type: "techNewsLog", stories: log, topicsSeeded: true } },
     ...(job.note ? [{ patch: { id: job.note._id, set: { usedAt: now } } }] : []),
+    ...(job.topic ? [{ patch: { id: job.topic._id, set: { usedAt: now } } }] : []),
   ]);
   console.log(`Saved draft: [${doc.kind}] ${doc.title}`);
 }
@@ -644,6 +753,9 @@ Score EVERY story below from 0 to 5 on each of these:
 - "fit": ${fit};
 - "greece": whether it applies in Greece (app or feature available there, works in Greek or does not need to, not tied to US stores or laws); 0 or 1 when it is only for other countries or has not come to Europe, 3 when nothing suggests a limit by country;
 - "lasting": whether it will still be true and useful in two weeks.
+Our readers mostly use Windows computers, Android phones and iPhones or iPads. A story only for Mac, or only for one brand of phone, gets at most 2 in "fit".
+A first-person piece («I tried», «I switched», «my favourite») is weak material: at most 2 in "useful", unless it teaches steps anyone can follow.
+It is ${monthNames[athensMonth() - 1]} in Greece: a story that matters at this time of year gets 1 more in "useful", up to 5.
 Be strict: 3 is average and 5 is rare. A story that is not wanted, or on the same topic as one already written, gets 0 in "useful" and "fit".
 "reason" is one short sentence in Greek (max 120 characters) saying why it suits these readers or not.
 Reply only with JSON, for example: {"scores": [{"index": 0, "useful": 4, "fit": 5, "greece": 3, "lasting": 4, "reason": "${example}"}]}`,
@@ -680,7 +792,7 @@ ${voice}
 ${job.brief}
 
 Length 300–450 words, or less when the material is short; never pad. Leave out details the reader does not need to act or understand: plans, shortcuts, amounts, dates and history only when they matter. Let the subject decide the structure, the opening and the ending.
-State as fact only what the material says. Do not translate it sentence by sentence and do not copy its wording. Do not add source lines or source numbers; they are added automatically.${combined ? `
+State as fact only what the material says. Do not translate it sentence by sentence and do not copy its wording. Do not add source lines or source numbers; they are added automatically.${combined && !job.topic ? `
 
 Before writing, check this. ${greeceRule}
 If it is not of use in Greece, do not write the article and reply only with {"notForGreece": "one sentence in Greek: where it is available, according to the sources"}.
@@ -688,7 +800,7 @@ Otherwise:` : ""}
 ${articleShape}`,
     `Material:\n${job.material}${otherTitles}`,
   );
-  if (combined && reply.notForGreece) throw new NotSuitable(`not for Greece (${reply.notForGreece})`);
+  if (combined && !job.topic && reply.notForGreece) throw new NotSuitable(`not for Greece (${reply.notForGreece})`);
   const first = checkDraft(reply);
 
   const edited = await askDeepseek<
@@ -705,9 +817,9 @@ Rewrite the article so that it is ready to publish:
 1. Remove or correct every fact, step, number, name or experience that the material does not support.
 2. Fix everything that breaks the voice guide, the title and the summary included. The reader is always addressed in the plural.
 3. Cut repetition, filler, company enthusiasm and sentences that say nothing, and everything that is not about the one idea of the title. Keep it within 300–450 words: shorten rather than add. It should sound like a calm person talking, not like a template or a translation.
-4. Correct the Greek: grammar, accents, words that do not exist, phrases that are literal translations from English.
+4. Correct the Greek: grammar, accents, words that do not exist, phrases that are literal translations from English, and «μη»/«μην» («μην» before a vowel and before κ, π, τ, ξ, ψ, γκ, μπ, ντ, τσ, τζ).
 5. The ending gives our position in our own words; it does not have to be «αξίζει για… / δεν αξίζει για…». Do not add «σύμφωνα με», «κατά την» or «οι πηγές δεν αναφέρουν» where the voice guide does not need them: being correct means leaving out what the material does not support, not naming a source in every sentence.${combined ? `
-6. It must read as our own article and not as a translation or summary of one source. Where it follows one source's structure or wording, restructure and rewrite it, and add what the other sources know.` : ""}
+6. It must read as our own article and not as a translation or summary of one source. Where it follows one source's structure or wording, restructure and rewrite it, and add what the other sources know. A source in Greek must not show through: no sentence or phrase of it stays.` : ""}
 Keep what is already good. Keep "imageQueries".
 Also add "publishable": false if the material is too thin, or not suited to the brief, for a good article; otherwise true. Add "notes": one sentence in Greek on what you changed.${combined ? ` Add "sourcesUsed": the numbers of the sources that facts of your final article come from, for example [1, 3].` : ""}
 ${articleShape}`,
@@ -719,11 +831,11 @@ ${articleShape}`,
 
   const body = plainText(draft);
   const words = body.split(/\s+/).filter(Boolean).length;
-  if (!job.note && words < MIN_ARTICLE_WORDS) throw new Error(`too short (${words} words)`);
+  if (!job.note && !(job.topic && !combined) && words < MIN_ARTICLE_WORDS) throw new Error(`too short (${words} words)`);
   const claim = job.note ? null : `${draft.title}\n${draft.excerpt}\n${body}`.match(CLAIMED_EXPERIENCE);
-  if (claim) throw new Error(`it claims experience the shop did not report («${claim[0]}»)`);
+  if (claim && !CLAIMED_EXPERIENCE.test(job.ownWords ?? "")) throw new Error(`it claims experience the shop did not report («${claim[0]}»)`);
   const sources = job.sources.filter((_, index) => asArray(edited.sourcesUsed).map(Number).includes(index + 1));
-  if (combined && sources.length < MIN_SOURCES) throw new Error("it uses only one of its sources");
+  if (combined && sources.length < (job.minSources ?? MIN_SOURCES)) throw new Error("it uses too few of its sources");
   return { draft: { ...draft, imageQueries: draft.imageQueries ?? first.imageQueries }, sources };
 }
 
